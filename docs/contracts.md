@@ -284,22 +284,22 @@ Secrets come from Secret Manager, mounted as env vars by Cloud Run.
 | `MP_COLLECTOR_ID` | mcp-shop | | numeric MP user id of the shop account |
 | `TRANSFER_VERIFIER` | mcp-shop | | `mercadopago` or `simulated` |
 | `ORDER_CREATED_TOPIC` | mcp-shop | | |
-| `EXTRACTION_MODEL` | mcp-shop | | default `meta/llama-4-maverick-17b-128e-instruct-maas` (open model on Vertex AI, OpenAI-compatible endpoint; enable it once in Model Garden); a bare id such as `gemini-3.5-flash` is Gemini and needs a paid billing account |
-| `EXTRACTION_MODEL_LOCATION` | mcp-shop | | default `us-east5` (where the extraction model is served; `global` for Gemini) |
+| `EXTRACTION_MODEL` | mcp-shop | | default `gemini-3.8-flash` (Gemini on Vertex AI); a `publisher/model` id selects a Vertex AI open model (MaaS) on the OpenAI-compatible endpoint |
+| `EXTRACTION_MODEL_LOCATION` | mcp-shop | | default `global` (where the extraction model is served) |
 | `WELCOME_CREDIT_CENTS` | mcp-shop | | default `1000`; one-time welcome credit per customer |
 | `MATCH_WINDOW_MINUTES` | mcp-shop | | default `120` |
 | `SIMULATED_TRANSFERS_PATH` | mcp-shop | | optional fixture for `TRANSFER_VERIFIER=simulated` |
 | `TOKEN_SIGNER` | mcp-shop, link-web | | must match main-worker's mode |
 | `ORDER_READY_TOPIC` | image-generator | | |
-| `IMAGE_MODEL` | image-generator | | default `@cf/black-forest-labs/flux-1-schnell` (Cloudflare Workers AI); any id without `@cf/` is a Gemini image model on Vertex AI |
+| `IMAGE_MODEL` | image-generator | | default `gemini-3.1-flash-image` (Gemini on Vertex AI); an `@cf/<publisher>/<model>` id selects Cloudflare Workers AI |
 | `CLOUDFLARE_ACCOUNT_ID` | image-generator | | Cloudflare account for `@cf/` models |
-| `CLOUDFLARE_API_TOKEN` | image-generator | yes | Workers AI token, for `@cf/` models |
+| `CLOUDFLARE_API_TOKEN` | image-generator | yes | Workers AI token, only for `@cf/` models |
 | `IMAGE_MODEL_LOCATION` | image-generator | | default `global` (where a Gemini image model is served; ignored for `@cf/`) |
 | `DAILY_GENERATION_CAP` | image-generator | | default `200` images per day |
 | `IDENTITY_API_KEY` | link-web | | Identity Platform web API key (public by design) |
 | `IDENTITY_AUTH_DOMAIN` | link-web | | `<project>.firebaseapp.com` |
 | `MCP_SHOP_URL` | agent | | `https://<mcp-shop>/mcp` |
-| `AGENT_MODEL` | agent | | default `vertex_ai/openai/gpt-oss-120b-maas` (LiteLLM); a Gemini id such as `gemini-3.5-flash` needs a paid billing account |
+| `AGENT_MODEL` | agent | | default `gemini-3.8-flash` (Gemini on Vertex AI); a `vertex_ai/<publisher>/<model>` id selects an open model through LiteLLM |
 | `PAYMENT_ALIAS`, `PAYMENT_CVU`, `PAYMENT_HOLDER` | agent | yes (alias or CVU) | where customers transfer to; returned by `get_payment_details` |
 | `AGENT_MODEL_LOCATION` | agent | | default `global` (where the agent model is served; the agent runs in `GOOGLE_CLOUD_LOCATION`) |
 | `MCP_TIMEOUT_SECONDS` | agent | | default `30` (MCP session setup; covers mcp-shop cold starts) |

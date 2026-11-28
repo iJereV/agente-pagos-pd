@@ -22,3 +22,6 @@ terraform.tfvars
 *.local.json
 tfplan
 *.tfplan
+
+# Archived agent sessions (real conversations, never commit)
+.sessions/

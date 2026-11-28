@@ -99,6 +99,11 @@ printf '%s' '<META_APP_SECRET>'   | gcloud secrets versions add meta-app-secret 
 printf '%s' '<META_VERIFY_TOKEN>' | gcloud secrets versions add meta-verify-token --data-file=-
 printf '%s' '<META_ACCESS_TOKEN>' | gcloud secrets versions add meta-access-token --data-file=-
 printf '%s' '<MP_ACCESS_TOKEN>'   | gcloud secrets versions add mp-access-token   --data-file=-
+```
+
+`cloudflare-api-token` is needed only if `IMAGE_MODEL` is a Cloudflare Workers AI (`@cf/`) model:
+
+```sh
 printf '%s' '<CLOUDFLARE_API_TOKEN>' | gcloud secrets versions add cloudflare-api-token --data-file=-
 ```
 
@@ -263,25 +268,25 @@ From [docs/contracts.md](docs/contracts.md). On Cloud Run, Terraform sets all of
 | `MP_COLLECTOR_ID` | mcp-shop | | numeric MP user id |
 | `TRANSFER_VERIFIER` | mcp-shop | | `mercadopago` or `simulated` |
 | `ORDER_CREATED_TOPIC` | mcp-shop | | `order-created` |
-| `EXTRACTION_MODEL` | mcp-shop | | `meta/llama-4-maverick-17b-128e-instruct-maas` (enable "Llama 4 Maverick" once in Vertex AI Model Garden); Gemini ids need a paid billing account |
-| `EXTRACTION_MODEL_LOCATION` | mcp-shop | | `us-east5` (where the extraction model is served; `global` for Gemini) |
+| `EXTRACTION_MODEL` | mcp-shop | | `gemini-3.8-flash`; a `publisher/model` id selects a Vertex AI open model (MaaS) instead |
+| `EXTRACTION_MODEL_LOCATION` | mcp-shop | | `global` (where the extraction model is served) |
 | `WELCOME_CREDIT_CENTS` | mcp-shop | | `1000` |
 | `MATCH_WINDOW_MINUTES` | mcp-shop | | `120` |
 | `SIMULATED_TRANSFERS_PATH` | mcp-shop | | optional fixture for `TRANSFER_VERIFIER=simulated` |
 | `ORDER_READY_TOPIC` | image-generator | | `order-ready` |
-| `IMAGE_MODEL` | image-generator | | `@cf/black-forest-labs/flux-1-schnell` (Cloudflare Workers AI) |
-| `CLOUDFLARE_ACCOUNT_ID` | image-generator | | Cloudflare account for `@cf/` models (`cloudflare_account_id` in tfvars) |
-| `CLOUDFLARE_API_TOKEN` | image-generator | yes | Workers AI token |
+| `IMAGE_MODEL` | image-generator | | `gemini-3.1-flash-image`; an `@cf/` id selects Cloudflare Workers AI instead |
+| `CLOUDFLARE_ACCOUNT_ID` | image-generator | | only for `@cf/` models (`cloudflare_account_id` in tfvars) |
+| `CLOUDFLARE_API_TOKEN` | image-generator | yes | only for `@cf/` models |
 | `IMAGE_MODEL_LOCATION` | image-generator | | `global` (where a Gemini image model is served; ignored for `@cf/`) |
 | `DAILY_GENERATION_CAP` | image-generator | | `200` |
 | `IDENTITY_API_KEY` | link-web | | browser API key, public by design (created by Terraform) |
 | `IDENTITY_AUTH_DOMAIN` | link-web | | `<PROJECT_ID>.firebaseapp.com` |
 | `MCP_SHOP_URL` | agent | | `https://<mcp-shop>/mcp` |
-| `AGENT_MODEL` | agent | | `vertex_ai/openai/gpt-oss-120b-maas` (Gemini ids need a paid billing account) |
+| `AGENT_MODEL` | agent | | `gemini-3.8-flash`; a `vertex_ai/<publisher>/<model>` id selects an open model through LiteLLM |
 | `PAYMENT_ALIAS`, `PAYMENT_CVU`, `PAYMENT_HOLDER` | agent | alias or CVU | Where customers transfer to. In CI, repository variables of the same names |
 | `AGENT_MODEL_LOCATION` | agent | | `global` (where the agent model is served; the agent itself runs in `GOOGLE_CLOUD_LOCATION`) |
 | `MCP_TIMEOUT_SECONDS` | agent | | `30` (MCP session setup; covers mcp-shop cold starts) |
 
 ## Cost
 
-At test volume (about 300 messages, 50 receipts and 100 images a month) the estimate is USD 5-10 a month while Agent Runtime stays in its free tier, and roughly USD 75-80 with one agent instance running all month. The Vertex AI model calls (gpt-oss for the agent, Llama 4 for receipts) are the main variable cost; images on Cloudflare Workers AI are free within its daily allocation. Set `billing_account_id` to get budget alerts at 50, 90 and 100 % of USD 20. These figures are estimates; check the official pricing pages.
+At test volume (about 300 messages, 50 receipts and 100 images a month) the estimate is USD 5-10 a month while Agent Runtime stays in its free tier, and roughly USD 75-80 with one agent instance running all month. The Vertex AI model calls (Gemini 3.8 Flash for the agent and receipts, Gemini 3.1 Flash Image for images) are the main variable cost. Set `billing_account_id` to get budget alerts at 50, 90 and 100 % of USD 20. These figures are estimates; check the official pricing pages.
