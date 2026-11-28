@@ -45,7 +45,7 @@ def test_gemini_is_served_from_its_own_location_not_the_runtime_region(monkeypat
     monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "test-project")
     monkeypatch.setenv("GOOGLE_CLOUD_LOCATION", "us-central1")
 
-    model = build_model("gemini-3.5-flash", "global")
+    model = build_model("gemini-3.8-flash", "global")
     assert isinstance(model, Gemini)
     client = model.api_client
     assert client.vertexai is True
@@ -64,8 +64,9 @@ def test_open_models_go_through_litellm_on_vertex(monkeypatch):
     assert os.environ["VERTEXAI_LOCATION"] == "global"
 
 
-def test_default_model_is_gpt_oss():
-    assert isinstance(root_agent.model, LiteLlm)
+def test_default_model_is_gemini_on_the_global_endpoint():
+    assert isinstance(root_agent.model, Gemini)
+    assert root_agent.model.model == "gemini-3.8-flash"
 
 
 def test_mcp_session_timeout_covers_a_cold_start():

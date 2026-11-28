@@ -13,7 +13,7 @@ from .mcp_headers import audience_for, make_header_provider
 from .output_guard import strip_control_tokens
 from .tools import get_catalog, get_payment_details, request_sign_in
 
-AGENT_MODEL = os.environ.get("AGENT_MODEL", "vertex_ai/openai/gpt-oss-120b-maas")
+AGENT_MODEL = os.environ.get("AGENT_MODEL", "gemini-3.8-flash")
 # Where the model is served. Independent of GOOGLE_CLOUD_LOCATION, which is the region
 # the agent itself runs in: some models are only served from the `global` endpoint.
 AGENT_MODEL_LOCATION = os.environ.get("AGENT_MODEL_LOCATION", "global")

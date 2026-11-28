@@ -5,7 +5,8 @@ Configuration comes from the environment (the same variables CI sets):
     GOOGLE_CLOUD_PROJECT    project id
     GOOGLE_CLOUD_LOCATION   region, default us-central1
     MCP_SHOP_URL            https://<mcp-shop>/mcp, passed to the deployed agent
-    AGENT_MODEL             optional, default vertex_ai/openai/gpt-oss-120b-maas
+    AGENT_MODEL             optional, default gemini-3.8-flash (vertex_ai/<publisher>/<id>
+                            selects a Vertex AI open model through LiteLLM)
     AGENT_MODEL_LOCATION    optional, default global (where the model is served)
     MCP_TIMEOUT_SECONDS     optional, default 30 (MCP session setup, covers cold starts)
     AGENT_SERVICE_ACCOUNT   sa-agent email; the agent runs as this identity
@@ -32,9 +33,8 @@ AGENT_DIR = Path(__file__).resolve().parent
 PACKAGE = "shop_agent"
 # Defaults for the variables the deployed agent reads at import time.
 AGENT_ENV_DEFAULTS = {
-    # gpt-oss on Vertex AI (MaaS). Gemini ids such as gemini-3.5-flash also work, but
-    # Gemini needs an eligible paid billing account; free-trial accounts get 403s.
-    "AGENT_MODEL": "vertex_ai/openai/gpt-oss-120b-maas",
+    # Gemini on Vertex AI; a vertex_ai/<publisher>/<id> id selects an open model (MaaS).
+    "AGENT_MODEL": "gemini-3.8-flash",
     "AGENT_MODEL_LOCATION": "global",
     "MCP_TIMEOUT_SECONDS": "30",
 }
