@@ -109,25 +109,25 @@ variable "auth_fresh_hours" {
 # --- Models -------------------------------------------------------------------
 
 variable "extraction_model" {
-  description = "Vision model used by mcp-shop to extract receipt fields: <publisher>/<model> is an open model on Vertex AI (Model-as-a-Service, enabled once in Model Garden); a bare id such as gemini-3.5-flash is Gemini, which needs a paid billing account."
+  description = "Vision model used by mcp-shop to extract receipt fields. The id selects the provider: a bare id such as gemini-3.8-flash is Gemini on Vertex AI; <publisher>/<model> is an open model on Vertex AI (Model-as-a-Service, enabled once in Model Garden)."
   type        = string
-  default     = "meta/llama-4-maverick-17b-128e-instruct-maas"
+  default     = "gemini-3.8-flash"
 }
 
 variable "extraction_model_location" {
-  description = "Vertex AI location where the extraction model is served (us-east5 for Llama 4, global for Gemini)."
+  description = "Vertex AI location where the extraction model is served (global for Gemini, us-east5 for Llama 4)."
   type        = string
-  default     = "us-east5"
+  default     = "global"
 }
 
 variable "image_model" {
-  description = "Model used by image-generator: @cf/<publisher>/<model> runs on Cloudflare Workers AI, anything else is a Gemini image model on Vertex AI (needs a paid billing account)."
+  description = "Model used by image-generator. The id selects the provider: a bare id such as gemini-3.1-flash-image is a Gemini image model on Vertex AI; @cf/<publisher>/<model> runs on Cloudflare Workers AI."
   type        = string
-  default     = "@cf/black-forest-labs/flux-1-schnell"
+  default     = "gemini-3.1-flash-image"
 }
 
 variable "cloudflare_account_id" {
-  description = "Cloudflare account that runs Workers AI image models. Not a secret; the API token is in Secret Manager (cloudflare-api-token)."
+  description = "Cloudflare account that runs Workers AI image models; only used when image_model is an @cf/ id. Not a secret; the API token is in Secret Manager (cloudflare-api-token)."
   type        = string
   default     = ""
 }
