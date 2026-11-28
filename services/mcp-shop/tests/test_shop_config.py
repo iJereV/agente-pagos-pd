@@ -4,7 +4,7 @@ from mcp_shop.config import Settings
 REQUIRED = {"MEDIA_BUCKET": "media", "ORDER_CREATED_TOPIC": "order-created"}
 
 
-def test_extraction_model_defaults_to_llama_4_on_vertex(monkeypatch):
+def test_extraction_model_defaults_to_gemini_on_the_global_endpoint(monkeypatch):
     for name, value in REQUIRED.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setenv("GOOGLE_CLOUD_LOCATION", "us-central1")
@@ -13,8 +13,8 @@ def test_extraction_model_defaults_to_llama_4_on_vertex(monkeypatch):
 
     settings = Settings.from_env()
 
-    assert settings.extraction_model == "meta/llama-4-maverick-17b-128e-instruct-maas"
-    assert settings.extraction_model_location == "us-east5"
+    assert settings.extraction_model == "gemini-3.8-flash"
+    assert settings.extraction_model_location == "global"
     assert settings.location == "us-central1"
 
 

@@ -45,12 +45,22 @@ def extractor_answering(*responses: httpx.Response) -> tuple[VertexMaasReceiptEx
     return VertexMaasReceiptExtractor(http, URL, MODEL, token, sleep=no_wait), requests
 
 
-async def test_transient_403_is_retried():
-    forbidden = httpx.Response(403, json=[{"error": {"code": 403}}])
-    extractor, requests = extractor_answering(forbidden, completion(json.dumps(FIELDS)))
+@pytest.mark.parametrize("status", [429, 503])
+async def test_transient_errors_are_retried(status: int):
+    transient = httpx.Response(status, json=[{"error": {"code": status}}])
+    extractor, requests = extractor_answering(transient, completion(json.dumps(FIELDS)))
 
     assert (await extractor.extract(RECEIPT)).is_receipt is True
     assert len(requests) == 2
+
+
+async def test_forbidden_is_not_retried():
+    forbidden = httpx.Response(403, json=[{"error": {"code": 403}}])
+    extractor, requests = extractor_answering(forbidden, completion(json.dumps(FIELDS)))
+
+    with pytest.raises(ExtractionUnavailable):
+        await extractor.extract(RECEIPT)
+    assert len(requests) == 1
 
 
 async def test_retries_are_bounded():
@@ -129,6 +139,14 @@ def test_open_model_ids_use_the_vertex_maas_extractor(monkeypatch):
 
 def test_bare_ids_use_gemini(monkeypatch):
     settings = settings_with(
-        monkeypatch, EXTRACTION_MODEL="gemini-3.5-flash", EXTRACTION_MODEL_LOCATION="global"
+        monkeypatch, EXTRACTION_MODEL="gemini-3.8-flash", EXTRACTION_MODEL_LOCATION="global"
     )
     assert isinstance(build_extractor(settings), GeminiReceiptExtractor)
+
+
+def test_gemini_retries_transient_errors_but_not_forbidden(monkeypatch):
+    extractor = build_extractor(settings_with(monkeypatch, EXTRACTION_MODEL="gemini-3.8-flash"))
+
+    retry = extractor._client._api_client._http_options.retry_options
+    assert {429, 503} <= set(retry.http_status_codes)
+    assert 403 not in retry.http_status_codes

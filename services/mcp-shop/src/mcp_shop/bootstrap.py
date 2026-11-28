@@ -73,14 +73,13 @@ def build_extractor(settings: Settings) -> ReceiptExtractor:
             vertexai=True,
             project=settings.project,
             location=location,
-            # Free-trial billing accounts get intermittent 403s from Gemini
-            # ("eligible paid billing account"); retry those with the usual codes.
+            # Retry only transient failures; a 403 is a real permission error.
             http_options=types.HttpOptions(
                 retry_options=types.HttpRetryOptions(
                     attempts=6,
                     initial_delay=1.0,
                     max_delay=8.0,
-                    http_status_codes=[403, 408, 429, 500, 502, 503, 504],
+                    http_status_codes=[408, 429, 500, 502, 503, 504],
                 )
             ),
         ),

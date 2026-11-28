@@ -1,7 +1,7 @@
 """ReceiptExtractor backed by Gemini on Vertex AI with a strict response schema.
 
 The model only copies what is printed. Amounts and times are parsed by domain code.
-Gemini needs a paid billing account; open models go through `vertex_maas_extractor`.
+Bare model ids select Gemini; ``<publisher>/<model>`` ids go through `vertex_maas_extractor`.
 """
 
 from google import genai

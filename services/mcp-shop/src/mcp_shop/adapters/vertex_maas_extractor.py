@@ -1,8 +1,8 @@
 """ReceiptExtractor backed by an open vision model on Vertex AI (Model-as-a-Service).
 
 Open models such as Llama 4 are called through Vertex AI's OpenAI-compatible chat
-completions endpoint. They run on the same billing as gpt-oss, unlike Gemini, which
-needs a paid billing account. The model only copies what is printed; the JSON it returns
+completions endpoint (model ids of the form ``<publisher>/<model>``). The model only
+copies what is printed; the JSON it returns
 is validated against `ReceiptFields`, and anything else is treated as unavailable.
 """
 
@@ -26,9 +26,8 @@ SCHEMA_HINT = (
 )
 _CODE_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
-# Free-trial billing accounts get occasional 403s from Vertex AI model endpoints
-# (about 1 call in 5 for Llama 4); they pass on retry, like the usual transient codes.
-RETRY_STATUSES = frozenset({403, 408, 429, 500, 502, 503, 504})
+# Transient failures only; a 403 is a real permission error and fails fast.
+RETRY_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 RETRY_ATTEMPTS = 5
 RETRY_BASE_DELAY = 1.0
 RETRY_MAX_DELAY = 8.0
