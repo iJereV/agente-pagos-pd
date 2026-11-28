@@ -1,7 +1,8 @@
 """Picks the ImageModel adapter from the model id.
 
 ``@cf/<publisher>/<model>`` runs on Cloudflare Workers AI (free daily allocation);
-any other id is a Gemini image model on Vertex AI, which needs a paid billing account.
+any other id (the default, ``gemini-3.1-flash-image``) is a Gemini image model on
+Vertex AI.
 """
 
 import os
@@ -10,6 +11,7 @@ import httpx
 
 from .ports import ImageModel
 
+DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image"
 CLOUDFLARE_PREFIX = "@cf/"
 # FLUX.1 [schnell] takes a few seconds; leave room for a slow response.
 CLOUDFLARE_TIMEOUT_SECONDS = 60.0
@@ -39,14 +41,13 @@ def _gemini(name: str) -> ImageModel:
         vertexai=True,
         project=os.environ["GOOGLE_CLOUD_PROJECT"],
         location=os.environ.get("IMAGE_MODEL_LOCATION", "global"),
-        # Free-trial billing accounts get intermittent 403s from Gemini
-        # ("eligible paid billing account"); retry those with the usual codes.
+        # Retry only transient failures; a 403 is a real permission error.
         http_options=types.HttpOptions(
             retry_options=types.HttpRetryOptions(
                 attempts=6,
                 initial_delay=1.0,
                 max_delay=8.0,
-                http_status_codes=[403, 408, 429, 500, 502, 503, 504],
+                http_status_codes=[408, 429, 500, 502, 503, 504],
             )
         ),
     )

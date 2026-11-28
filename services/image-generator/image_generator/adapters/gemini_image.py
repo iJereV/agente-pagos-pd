@@ -1,13 +1,20 @@
-"""ImageModel on Vertex AI through the google-genai SDK (Gemini image models)."""
+"""ImageModel on Vertex AI through the google-genai SDK (Gemini image models).
+
+PNG is requested; a JPEG answer is still accepted and re-encoded as PNG because the rest
+of the system stores and sends PNG.
+"""
 
 from google import genai
 from google.genai import types
 
+from .png import to_png
+
 PNG = "image/png"
+ACCEPTED_MIME_TYPES = frozenset({PNG, "image/jpeg"})
 
 
 class ImageGenerationError(RuntimeError):
-    """The model returned no image (for example, blocked by safety filters)."""
+    """The model returned no usable image (for example, blocked by safety filters)."""
 
 
 class GeminiImageModel:
@@ -26,9 +33,14 @@ class GeminiImageModel:
         for candidate in response.candidates or []:
             for part in (candidate.content.parts if candidate.content else None) or []:
                 if part.inline_data and part.inline_data.data:
-                    if part.inline_data.mime_type != PNG:
-                        raise ImageGenerationError(
-                            f"unexpected mime type {part.inline_data.mime_type}"
-                        )
-                    return part.inline_data.data
+                    return _png(part.inline_data.mime_type, part.inline_data.data)
         raise ImageGenerationError("model returned no image")
+
+
+def _png(mime_type: str | None, data: bytes) -> bytes:
+    if mime_type not in ACCEPTED_MIME_TYPES:
+        raise ImageGenerationError(f"unexpected mime type {mime_type}")
+    try:
+        return to_png(data)
+    except OSError as exc:
+        raise ImageGenerationError("model returned an unreadable image") from exc

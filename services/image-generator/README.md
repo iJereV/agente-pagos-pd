@@ -1,8 +1,8 @@
 # image-generator
 
 Private Cloud Run service. Pub/Sub pushes `order-created` events here; it draws random
-variants in code, generates one image per ordered unit with FLUX.1 [schnell] on
-Cloudflare Workers AI (or a Gemini image model on Vertex AI), stores the images and a manifest in the media bucket, and publishes
+variants in code, generates one image per ordered unit with Gemini 3.1 Flash Image on
+Vertex AI, stores the images and a manifest in the media bucket, and publishes
 `order-ready`. It has no database access and no WhatsApp dependency.
 
 Payload shapes, object paths and environment variables are defined in
@@ -39,21 +39,20 @@ image_generator/
   app.py           FastAPI push endpoint (driving adapter)
   image_models.py  picks the ImageModel adapter from the model id
   main.py          composition root
-  adapters/        Cloud Storage, Cloudflare Workers AI (httpx), google-genai (Vertex AI), shared.pubsub
+  adapters/        Cloud Storage, google-genai (Vertex AI), Cloudflare Workers AI (httpx), shared.pubsub
 ```
 
 ## Environment
 
 `GOOGLE_CLOUD_PROJECT`, `MEDIA_BUCKET`, `ORDER_READY_TOPIC`,
-`IMAGE_MODEL` (default `@cf/black-forest-labs/flux-1-schnell`), `IMAGE_MODEL_LOCATION` (default
+`IMAGE_MODEL` (default `gemini-3.1-flash-image`), `IMAGE_MODEL_LOCATION` (default
 `global`, Gemini only), `DAILY_GENERATION_CAP` (default `200`), `PORT` (default `8080`).
 
-The model id picks the adapter. `@cf/<publisher>/<model>` runs on Cloudflare Workers AI
-and needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (a token from the "Workers AI"
-template). Its free daily allocation covers a few hundred 4-step images; past it, requests
-fail until 00:00 UTC and Pub/Sub retries them. The image comes back as JPEG and is
-re-encoded as PNG. Any other id is a Gemini image model on Vertex AI, which needs a paid
-billing account.
+The model id picks the adapter, so the provider changes by config alone. A Gemini id
+runs on Vertex AI. An `@cf/<publisher>/<model>` id (e.g. `@cf/black-forest-labs/flux-1-schnell`)
+runs on Cloudflare Workers AI instead and needs `CLOUDFLARE_ACCOUNT_ID` and
+`CLOUDFLARE_API_TOKEN` (a token from the "Workers AI" template); its JPEG output is
+re-encoded as PNG.
 
 For Gemini, the google-genai client is created with `vertexai=True` and
 `location=IMAGE_MODEL_LOCATION`, independent of the region the service runs in

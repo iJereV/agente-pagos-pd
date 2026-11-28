@@ -96,4 +96,4 @@ def test_cloudflare_model_ids_select_workers_ai(monkeypatch):
 def test_other_model_ids_select_gemini(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "test-project")
 
-    assert isinstance(build_image_model("gemini-3.1-flash-lite-image"), GeminiImageModel)
+    assert isinstance(build_image_model("gemini-3.1-flash-image"), GeminiImageModel)

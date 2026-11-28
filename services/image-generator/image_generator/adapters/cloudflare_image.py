@@ -6,12 +6,13 @@ re-encoded as PNG because the rest of the system stores and sends PNG.
 
 import base64
 import binascii
-import io
 
 import httpx
-from PIL import Image
 
-PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+from .png import PNG_SIGNATURE, to_png
+
+__all__ = ["PNG_SIGNATURE", "CloudflareImageError", "CloudflareImageModel", "to_png"]
+
 RUN_URL = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
 
 
@@ -38,15 +39,6 @@ class CloudflareImageModel:
             return to_png(base64.b64decode(image, validate=True))
         except (binascii.Error, OSError) as exc:
             raise CloudflareImageError("workers ai returned an unreadable image") from exc
-
-
-def to_png(data: bytes) -> bytes:
-    if data.startswith(PNG_SIGNATURE):
-        return data
-    with Image.open(io.BytesIO(data)) as image:
-        out = io.BytesIO()
-        image.save(out, format="PNG")
-        return out.getvalue()
 
 
 def _json_or_empty(response: httpx.Response) -> dict:
