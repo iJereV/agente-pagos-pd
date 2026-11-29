@@ -196,7 +196,9 @@ main-worker now has `AGENT_RESOURCE_NAME`. Set `use_placeholder_images = false` 
 
 **Repository secret**: `GOOGLE_OAUTH_CLIENT_SECRET`.
 
-**Environment**: create `production` (Settings > Environments) and add yourself as a required reviewer. Every deploy waits there for approval.
+**Environment**: create `production` (Settings > Environments) with a deployment branch policy that only allows `main`. Add required reviewers if you want every deploy to wait for a manual approval.
+
+**Ruleset**: protect `main` against force pushes and deletion (Settings > Rules > Rulesets, rules "Block force pushes" and "Restrict deletions"), so the deployed history cannot be rewritten.
 
 CI and local applies share one state, so these values must match `terraform.tfvars`; a mismatch makes the next apply revert the other side. An unset optional variable falls back to the Terraform default.
 
@@ -208,11 +210,11 @@ gcloud billing accounts add-iam-policy-binding <BILLING_ACCOUNT_ID> \
   --role=roles/billing.costsManager
 ```
 
-On every push to `main`, `deploy.yml` runs CI (`ci.yml`), builds the five images tagged with the commit SHA, waits for approval in `production`, then applies Terraform and redeploys the agent. The apply refuses any plan that deletes or replaces a resource. If the agent resource name changes, it applies once more and asks you to update `AGENT_RESOURCE_NAME`.
+On every push to `main`, `deploy.yml` runs CI (`ci.yml`), builds the five images tagged with the commit SHA, then applies Terraform and redeploys the agent. The apply refuses any plan that deletes or replaces a resource. If the agent resource name changes, it applies once more and asks you to update `AGENT_RESOURCE_NAME`.
 
 To roll back, run **Deploy** manually (Actions > Deploy > Run workflow) with `image_tag` set to the image tag of an earlier deploy (the full commit SHA for CI builds, the short one for manual Cloud Build builds). It points the services at those images and leaves the agent as is.
 
-Turn on secret scanning and push protection for the repository, and protect `main`: anything merged there is deployed.
+Turn on secret scanning and push protection for the repository. Anything pushed or merged to `main` is deployed, so only give write access to people you trust to deploy.
 
 ## 13. Local development
 
