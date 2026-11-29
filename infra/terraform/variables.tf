@@ -20,9 +20,14 @@ variable "tfstate_bucket" {
 # --- Images and deployment ----------------------------------------------------
 
 variable "image_tag" {
-  description = "Tag of the service images in Artifact Registry (CI passes the commit SHA)."
+  description = "Tag of the service images in Artifact Registry. The Deploy workflow passes the commit SHA; there is deliberately no default, so a local apply cannot roll the services back to a stale tag."
   type        = string
-  default     = "latest"
+  default     = ""
+
+  validation {
+    condition     = var.use_placeholder_images || var.image_tag != ""
+    error_message = "image_tag is required when use_placeholder_images is false. Services are deployed by the Deploy workflow on main; pass -var image_tag=<sha> only during the initial setup (SETUP.md steps 8 and 10)."
+  }
 }
 
 variable "use_placeholder_images" {
