@@ -1,11 +1,23 @@
 name: Deploy
 
-# Runs only on main. The Workload Identity provider also rejects tokens from any
-# other repository or branch, so a dispatch from another branch fails at auth.
+# Push to main: run CI, build the images tagged with the commit SHA, wait for
+# approval in the production environment, then apply Terraform and redeploy the
+# agent.
+#
+# Manual run with image_tag: roll the Cloud Run services back to images already
+# in Artifact Registry. Skips CI, the builds and the agent deploy.
+#
+# The Workload Identity provider rejects tokens from any other repository or
+# branch, so a run from another branch fails at auth.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Existing image tag (commit SHA) to roll back to. Leave empty to deploy the current commit.
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -17,12 +29,19 @@ concurrency:
 
 env:
   PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-  REGION: us-central1
-  REGISTRY: us-central1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/agente-pagos
+  REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+  REGISTRY: ${{ vars.GCP_REGION || 'us-central1' }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/agente-pagos
+  IMAGE_TAG: ${{ inputs.image_tag || github.sha }}
 
 jobs:
+  ci:
+    name: CI
+    if: inputs.image_tag == ''
+    uses: ./.github/workflows/ci.yml
+
   images:
     name: Image ${{ matrix.service }}
+    needs: ci
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -49,29 +68,65 @@ jobs:
           context: .
           file: services/${{ matrix.service }}/Dockerfile
           push: true
-          tags: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ github.sha }}
+          tags: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.IMAGE_TAG }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
   deploy:
     name: Terraform and agent
     needs: images
+    # Deploy after a successful build, or for a rollback where CI and the
+    # builds were skipped on purpose.
+    if: >-
+      !cancelled() &&
+      (needs.images.result == 'success' ||
+       (inputs.image_tag != '' && needs.images.result == 'skipped'))
     runs-on: ubuntu-latest
+    # Required reviewers on this environment gate every deploy.
+    environment: production
     env:
       TF_IN_AUTOMATION: "true"
       TF_INPUT: "false"
-      # Must match the values used for local applies, or CI will revert them.
       TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
       TF_VAR_github_repository: ${{ github.repository }}
-      TF_VAR_wa_phone_number_id: ${{ vars.WA_PHONE_NUMBER_ID }}
-      TF_VAR_mp_collector_id: ${{ vars.MP_COLLECTOR_ID }}
-      TF_VAR_transfer_verifier: ${{ vars.TRANSFER_VERIFIER || 'mercadopago' }}
-      TF_VAR_agent_resource_name: ${{ vars.AGENT_RESOURCE_NAME }}
-      TF_VAR_google_oauth_client_id: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
       TF_VAR_google_oauth_client_secret: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
-      TF_VAR_billing_account_id: ${{ vars.BILLING_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check rollback tag
+        if: inputs.image_tag != ''
+        env:
+          TAG: ${{ inputs.image_tag }}
+        run: |
+          # CI tags images with the full SHA; manual Cloud Build runs used short ones.
+          if ! [[ "$TAG" =~ ^[0-9a-f]{7,40}$ ]]; then
+            echo "::error::image_tag must be a commit SHA (7 to 40 hex characters)."
+            exit 1
+          fi
+
+      # Every Terraform variable that local applies set in terraform.tfvars must
+      # come from here too, or a CI apply reverts it. An unset repository
+      # variable falls back to the Terraform default instead of overriding it
+      # with an empty string.
+      - name: Terraform variables
+        env:
+          CFG_region: ${{ vars.GCP_REGION }}
+          CFG_wa_phone_number_id: ${{ vars.WA_PHONE_NUMBER_ID }}
+          CFG_mp_collector_id: ${{ vars.MP_COLLECTOR_ID }}
+          CFG_transfer_verifier: ${{ vars.TRANSFER_VERIFIER }}
+          CFG_agent_resource_name: ${{ vars.AGENT_RESOURCE_NAME }}
+          CFG_google_oauth_client_id: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
+          CFG_billing_account_id: ${{ vars.BILLING_ACCOUNT_ID }}
+          CFG_budget_amount: ${{ vars.BUDGET_AMOUNT }}
+          CFG_budget_currency: ${{ vars.BUDGET_CURRENCY }}
+          CFG_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for name in $(env | sed -n 's/^CFG_\([a-z_]*\)=.*/\1/p'); do
+            value="$(printenv "CFG_${name}")"
+            if [ -n "$value" ]; then
+              echo "TF_VAR_${name}=${value}" >> "$GITHUB_ENV"
+            fi
+          done
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -80,12 +135,21 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
 
+      - name: Check rollback images exist
+        if: inputs.image_tag != ''
+        run: |
+          for service in wa-webhook main-worker mcp-shop image-generator link-web; do
+            gcloud artifacts docker images describe "${REGISTRY}/${service}:${IMAGE_TAG}" \
+              --format='value(image_summary.digest)' > /dev/null
+          done
+
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: "1.17.2"
           terraform_wrapper: false
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: inputs.image_tag == ''
         with:
           version: "0.13.9"
           enable-cache: true
@@ -97,12 +161,17 @@ jobs:
       - name: Terraform apply
         working-directory: infra/terraform
         run: |
-          terraform apply -auto-approve \
-            -var "image_tag=${GITHUB_SHA}" \
+          bash "$GITHUB_WORKSPACE/.github/scripts/terraform-apply-safe.sh" \
+            -var "image_tag=${IMAGE_TAG}" \
             -var "use_placeholder_images=false"
 
       - name: Deploy agent
         id: agent
+        if: inputs.image_tag == ''
+        env:
+          PAYMENT_ALIAS: ${{ vars.PAYMENT_ALIAS }}
+          PAYMENT_CVU: ${{ vars.PAYMENT_CVU }}
+          PAYMENT_HOLDER: ${{ vars.PAYMENT_HOLDER }}
         run: |
           cd infra/terraform
           export MCP_SHOP_URL="$(terraform output -raw mcp_shop_url)"
@@ -111,10 +180,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           export GOOGLE_CLOUD_PROJECT="$PROJECT_ID"
           export GOOGLE_CLOUD_LOCATION="$REGION"
-          export AGENT_RESOURCE_NAME="$TF_VAR_agent_resource_name"
-          export PAYMENT_ALIAS="${{ vars.PAYMENT_ALIAS }}"
-          export PAYMENT_CVU="${{ vars.PAYMENT_CVU }}"
-          export PAYMENT_HOLDER="${{ vars.PAYMENT_HOLDER }}"
+          export AGENT_RESOURCE_NAME="${TF_VAR_agent_resource_name:-}"
           uv sync --all-packages --locked
           # deploy.py prints the Agent Runtime resource name as its last line.
           uv run python agent/deploy.py | tee agent-deploy.log
@@ -128,12 +194,12 @@ jobs:
       # First deployment (or a recreated agent): point main-worker at it now and
       # ask for the repository variable to be updated so later runs keep it.
       - name: Wire main-worker to a new agent
-        if: steps.agent.outputs.resource_name != vars.AGENT_RESOURCE_NAME
+        if: steps.agent.outputs.resource_name != '' && steps.agent.outputs.resource_name != vars.AGENT_RESOURCE_NAME
         working-directory: infra/terraform
         env:
           TF_VAR_agent_resource_name: ${{ steps.agent.outputs.resource_name }}
         run: |
-          terraform apply -auto-approve \
-            -var "image_tag=${GITHUB_SHA}" \
+          bash "$GITHUB_WORKSPACE/.github/scripts/terraform-apply-safe.sh" \
+            -var "image_tag=${IMAGE_TAG}" \
             -var "use_placeholder_images=false"
           echo "::notice::Set the AGENT_RESOURCE_NAME repository variable to ${TF_VAR_agent_resource_name}"
