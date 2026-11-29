@@ -1,16 +1,18 @@
 name: CI
 
+# On main, CI runs as the first stage of deploy.yml, which calls this workflow
+# and only builds and deploys if it passes.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  # Only superseded PR runs are cancelled; never a run that gates a deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   python:
