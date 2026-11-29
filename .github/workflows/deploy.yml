@@ -1,8 +1,7 @@
 name: Deploy
 
-# Push to main: run CI, build the images tagged with the commit SHA, wait for
-# approval in the production environment, then apply Terraform and redeploy the
-# agent.
+# Push to main: run CI, build the images tagged with the commit SHA, then apply
+# Terraform and redeploy the agent. Merging to main is the approval.
 #
 # Manual run with image_tag: roll the Cloud Run services back to images already
 # in Artifact Registry. Skips CI, the builds and the agent deploy.
@@ -82,7 +81,8 @@ jobs:
       (needs.images.result == 'success' ||
        (inputs.image_tag != '' && needs.images.result == 'skipped'))
     runs-on: ubuntu-latest
-    # Required reviewers on this environment gate every deploy.
+    # Its branch policy only lets main deploy. Add required reviewers there to
+    # gate deploys on a manual approval.
     environment: production
     env:
       TF_IN_AUTOMATION: "true"
