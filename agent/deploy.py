@@ -21,7 +21,18 @@ The last line of stdout is the resource name `projects/.../reasoningEngines/...`
 """
 
 import os
+import sys
 from pathlib import Path
+
+# Agent Runtime unpickles the agent on Python 3.12. Closures are pickled by
+# value as bytecode, which is not portable across minor versions: deploying
+# from another version crashes the remote agent (segfault on first tool call).
+RUNTIME_PYTHON = (3, 12)
+if sys.version_info[:2] != RUNTIME_PYTHON:
+    sys.exit(
+        f"agent/deploy.py must run on Python {'.'.join(map(str, RUNTIME_PYTHON))} "
+        f"(the Agent Runtime version), not {sys.version.split()[0]}."
+    )
 
 import cloudpickle
 import pydantic
