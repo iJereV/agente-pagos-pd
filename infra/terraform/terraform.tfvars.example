@@ -5,7 +5,7 @@ region     = "us-central1"
 
 # First apply: true. Switch to false once images are pushed and secrets have values.
 use_placeholder_images = true
-image_tag              = "latest"
+# image_tag is never set here: the Deploy workflow passes the commit SHA.
 
 # Filled after the agent is deployed (printed by agent/deploy.py).
 agent_resource_name = ""

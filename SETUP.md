@@ -153,7 +153,9 @@ Google's Agents CLI (`agents-cli deploy --deployment-target agent_runtime ...`) 
 terraform -chdir=infra/terraform apply -var use_placeholder_images=false -var image_tag=$TAG
 ```
 
-main-worker now has `AGENT_RESOURCE_NAME`. Set `use_placeholder_images = false` in `terraform.tfvars` too, so later local applies do not revert to the placeholder.
+main-worker now has `AGENT_RESOURCE_NAME`. Set `use_placeholder_images = false` in `terraform.tfvars` too, so a later local plan does not revert to the placeholder. Do not put `image_tag` in `terraform.tfvars`: a fixed tag goes stale after the next deploy, and applying it would roll the services back.
+
+Steps 8 to 10 are the only local deploys. Once step 12 is done, every change reaches production through `main` and the Deploy workflow.
 
 ## 11. Connect the WhatsApp webhook
 
@@ -212,7 +214,7 @@ gcloud billing accounts add-iam-policy-binding <BILLING_ACCOUNT_ID> \
 
 On every push to `main`, `deploy.yml` runs CI (`ci.yml`), builds the five images tagged with the commit SHA, then applies Terraform and redeploys the agent. The apply refuses any plan that deletes or replaces a resource. If the agent resource name changes, it applies once more and asks you to update `AGENT_RESOURCE_NAME`.
 
-To roll back, run **Deploy** manually (Actions > Deploy > Run workflow) with `image_tag` set to the image tag of an earlier deploy (the full commit SHA for CI builds, the short one for manual Cloud Build builds). It points the services at those images and leaves the agent as is.
+To roll back, run **Deploy** manually (Actions > Deploy > Run workflow) with `image_tag` set to the image tag of an earlier deploy (the full commit SHA for CI builds, the short one for images built by hand during setup). It points the services at those images and leaves the agent as is.
 
 Turn on secret scanning and push protection for the repository. Anything pushed or merged to `main` is deployed, so only give write access to people you trust to deploy.
 
