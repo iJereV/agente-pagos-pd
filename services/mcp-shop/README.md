@@ -24,7 +24,8 @@ reply; this service validates, reads the truth and moves money. It is an MCP ser
 ```
 
 - `domain/` has no I/O and no framework imports. Every money rule lives there and is unit tested.
-- `application/` depends only on `domain/` and `ports/`. Use cases are tested with in-memory fakes.
+- `application/` depends only on `domain/` and `ports/`. Use cases are tested with in-memory fakes
+  (`mcp_shop.testing`, also used by the agent evals in `agent/evals/`).
 - `bootstrap.py` is the only place that knows which adapter backs each port.
 
 ## Identity

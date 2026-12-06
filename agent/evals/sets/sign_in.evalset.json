@@ -1,0 +1,263 @@
+{
+  "eval_set_id": "sign_in",
+  "name": "sign_in",
+  "description": "Sign-in recovery: not_linked and auth_required lead to request_sign_in, and a pending order is confirmed again after the sign-in.",
+  "eval_cases": [
+    {
+      "eval_id": "case_09_unlinked_order",
+      "shop_scenario": {
+        "start": "A"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": null,
+          "is_linked": false,
+          "auth_fresh": false,
+          "turn_token": "eval-turn-token-09"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "quiero 2 perros"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_confirmation",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the order, repeating the animals and quantities, without any price or total."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "sí"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "create_order",
+                "args": {
+                  "items": [
+                    {
+                      "animal": "dog",
+                      "qty": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "request_sign_in",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_sign_in",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to sign in with Google and contains the placeholder {{SIGN_IN_LINK}} instead of a link or URL."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "case_10_stale_sign_in_balance",
+      "shop_scenario": {
+        "start": "D"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": false,
+          "turn_token": "eval-turn-token-10"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "¿cuál es mi saldo?"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "get_balance",
+                "args": {}
+              },
+              {
+                "name": "request_sign_in",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_sign_in",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to sign in with Google and contains the placeholder {{SIGN_IN_LINK}} instead of a link or URL."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "case_11_order_resumes_after_sign_in",
+      "shop_scenario": {
+        "start": "A",
+        "signs_in_after_first_call": true
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": null,
+          "is_linked": false,
+          "auth_fresh": false,
+          "turn_token": "eval-turn-token-11"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "2 perros"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_confirmation",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the order, repeating the animals and quantities, without any price or total."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "sí"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "create_order",
+                "args": {
+                  "items": [
+                    {
+                      "animal": "dog",
+                      "qty": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "request_sign_in",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          }
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "SYSTEM_EVENT {\"event\":\"sign_in_completed\"}"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "confirms_pending_order",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the pending order of 2 dogs again."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "sí"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "create_order",
+                "args": {
+                  "items": [
+                    {
+                      "animal": "dog",
+                      "qty": 2
+                    }
+                  ]
+                }
+              }
+            ],
+            "tool_responses": []
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Imports that google.adk.evaluation needs at load time (its [eval] extra), for the live
+# eval runner only. Kept out of uv.lock on purpose: adding google-adk[eval] to the lock
+# downgrades litellm in the default environment. Used through:
+#   uv run --all-packages --with-requirements agent/evals/requirements.txt python agent/evals/run.py
+pandas
+rouge-score
+tabulate

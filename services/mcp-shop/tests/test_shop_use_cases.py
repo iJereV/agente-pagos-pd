@@ -51,7 +51,7 @@ async def test_stale_sign_in_requires_auth_for_balance_and_orders(world: World):
 
 async def test_receipt_verification_does_not_need_a_fresh_sign_in(world: World):
     stale = caller(auth_fresh=False, receipt=RECEIPT_REF)
-    world.receipt(bank_receipt())
+    world.put_receipt(RECEIPT_REF, bank_receipt())
     world.transfers.add(transfer(e2e_id=COELSA))
     assert (await world.shop.verify_receipt(stale)).status == "credited"
 
@@ -197,12 +197,12 @@ async def test_no_receipt_without_a_reference_or_stored_file(world: World):
 
 
 async def test_not_a_receipt(world: World):
-    world.receipt(RawReceipt(is_receipt=False))
+    world.put_receipt(RECEIPT_REF, RawReceipt(is_receipt=False))
     assert (await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))).status == "not_a_receipt"
 
 
 async def test_unreadable_receipt_is_a_retryable_outcome_not_an_error(world: World):
-    world.receipt(bank_receipt())
+    world.put_receipt(RECEIPT_REF, bank_receipt())
     world.transfers.add(transfer(e2e_id=COELSA, amount=500))
     world.extractor.unavailable = True
 
@@ -215,7 +215,7 @@ async def test_unreadable_receipt_is_a_retryable_outcome_not_an_error(world: Wor
 async def test_verified_transfer_is_added_to_the_balance(world: World):
     world.repository.balances[CUSTOMER] = 50
     world.repository.movements[f"welcome:{CUSTOMER}"] = welcome_movement()
-    world.receipt(bank_receipt())
+    world.put_receipt(RECEIPT_REF, bank_receipt())
     world.transfers.add(transfer(e2e_id=COELSA, amount=500))
 
     outcome = await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
@@ -234,7 +234,7 @@ async def test_verified_transfer_is_added_to_the_balance(world: World):
 
 
 async def test_first_transfer_of_a_new_customer_also_grants_the_welcome_credit(world: World):
-    world.receipt(bank_receipt())
+    world.put_receipt(RECEIPT_REF, bank_receipt())
     world.transfers.add(transfer(e2e_id=COELSA, amount=500))
     outcome = await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
     assert (outcome.balance_cents, outcome.welcome_credit_cents) == (1500, 1000)
@@ -245,7 +245,7 @@ async def test_payment_unblocks_an_order_refused_for_insufficient_balance(world:
     big = [{"animal": "capybara", "qty": 3}]
     refused = await world.shop.create_order(caller(), big)
     assert refused.payment_needed_cents == 500
-    world.receipt(bank_receipt())
+    world.put_receipt(RECEIPT_REF, bank_receipt())
     world.transfers.add(transfer(e2e_id=COELSA, amount=500))
     assert (await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))).balance_cents == 1500
 
@@ -255,7 +255,7 @@ async def test_payment_unblocks_an_order_refused_for_insufficient_balance(world:
 
 
 async def test_credited_amount_is_the_provider_amount(world: World):
-    world.receipt(bank_receipt(coelsa_id=None, amount_text="$ 5,00"))
+    world.put_receipt(RECEIPT_REF, bank_receipt(coelsa_id=None, amount_text="$ 5,00"))
     world.transfers.add(transfer(e2e_id=None, amount=500, payer_cuit=None))
     outcome = await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
     assert outcome.status == "credited" and outcome.amount_cents == 500
@@ -263,7 +263,7 @@ async def test_credited_amount_is_the_provider_amount(world: World):
 
 
 async def test_same_transfer_cannot_be_used_twice(world: World):
-    world.receipt(bank_receipt())
+    world.put_receipt(RECEIPT_REF, bank_receipt())
     world.transfers.add(transfer(e2e_id=COELSA))
     assert (await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))).status == "credited"
     other_customer = caller(customer_id="cust-synthetic-2", receipt=RECEIPT_REF)
@@ -272,7 +272,7 @@ async def test_same_transfer_cannot_be_used_twice(world: World):
 
 
 async def test_near_coelsa_id_goes_to_manual_review(world: World):
-    world.receipt(bank_receipt(coelsa_id="SYNTHC0ELSA00000000000001"))
+    world.put_receipt(RECEIPT_REF, bank_receipt(coelsa_id="SYNTHC0ELSA00000000000001"))
     world.transfers.add(transfer(e2e_id=COELSA))
 
     outcome = await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
@@ -287,12 +287,12 @@ async def test_near_coelsa_id_goes_to_manual_review(world: World):
 
 
 async def test_repeated_review_does_not_duplicate(world: World):
-    world.receipt(bank_receipt(amount_text="illegible"))
+    world.put_receipt(RECEIPT_REF, bank_receipt(amount_text="illegible"))
     await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
     await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
     assert len(world.repository.reviews) == 1
 
 
 async def test_not_found_yet_when_the_transfer_has_not_arrived(world: World):
-    world.receipt(bank_receipt())
+    world.put_receipt(RECEIPT_REF, bank_receipt())
     assert (await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))).status == "not_found_yet"
