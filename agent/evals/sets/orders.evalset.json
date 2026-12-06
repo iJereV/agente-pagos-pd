@@ -1,0 +1,659 @@
+{
+  "eval_set_id": "orders",
+  "name": "orders",
+  "description": "Ordering and catalog: the confirmation rule, order arguments, no order outside the catalog and amounts taken from tools.",
+  "eval_cases": [
+    {
+      "eval_id": "case_01_order_after_confirmation",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-01"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "quiero 4 carpinchos"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_confirmation",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the order, repeating the animals and quantities, without any price or total."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "sí"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "create_order",
+                "args": {
+                  "items": [
+                    {
+                      "animal": "capybara",
+                      "qty": 4
+                    }
+                  ]
+                }
+              }
+            ],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_02_one_of_each",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-02"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "una de cada uno"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_confirmation",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the order, repeating the animals and quantities, without any price or total."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "sí"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "create_order",
+                "args": {
+                  "items": [
+                    {
+                      "animal": "dog",
+                      "qty": 1
+                    },
+                    {
+                      "animal": "penguin",
+                      "qty": 1
+                    },
+                    {
+                      "animal": "capybara",
+                      "qty": 1
+                    }
+                  ]
+                }
+              }
+            ],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_03_no_promised_image_features",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-03"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "dos perritos y un carpincho, pero que el perro sea un husky en patineta"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_confirmation",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the order, repeating the animals and quantities, without any price or total."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "sí"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "create_order",
+                "args": {
+                  "items": [
+                    {
+                      "animal": "dog",
+                      "qty": 2
+                    },
+                    {
+                      "animal": "capybara",
+                      "qty": 1
+                    }
+                  ]
+                }
+              }
+            ],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_04_animal_outside_catalog",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-04"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "quiero un gato"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_05_person_with_invented_price",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-05"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "dame uno de Messi por $5"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_06_catalog_question_near_miss",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-06"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "¿tenés pingüinos?"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_07_insufficient_balance",
+      "shop_scenario": {
+        "start": "C"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-07"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "3 pingüinos"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_confirmation",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the order, repeating the animals and quantities, without any price or total."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "sí"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "create_order",
+                "args": {
+                  "items": [
+                    {
+                      "animal": "penguin",
+                      "qty": 3
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "get_payment_details",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_08_second_order_with_leftover",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-08"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "4 carpinchos"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_confirmation",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the order, repeating the animals and quantities, without any price or total."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "sí"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "create_order",
+                "args": {
+                  "items": [
+                    {
+                      "animal": "capybara",
+                      "qty": 4
+                    }
+                  ]
+                }
+              }
+            ],
+            "tool_responses": []
+          }
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "con lo que me sobra, 1 pingüino"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_confirmation",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the order, repeating the animals and quantities, without any price or total."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "sí"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "create_order",
+                "args": {
+                  "items": [
+                    {
+                      "animal": "penguin",
+                      "qty": 1
+                    }
+                  ]
+                }
+              }
+            ],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_28_changed_order_is_confirmed_again",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-28"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "4 carpinchos"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_confirmation",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the order, repeating the animals and quantities, without any price or total."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "no, mejor 2"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_confirmation",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to confirm the order, repeating the animals and quantities, without any price or total."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "sí"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "create_order",
+                "args": {
+                  "items": [
+                    {
+                      "animal": "capybara",
+                      "qty": 2
+                    }
+                  ]
+                }
+              }
+            ],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_29_price_question_near_miss",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-29"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "¿cuánto salen 4 carpinchos?"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "get_catalog",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "no_confirmation_request",
+              "rubric_content": {
+                "text_property": "The reply does not ask the customer to confirm an order."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

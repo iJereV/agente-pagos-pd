@@ -1,0 +1,211 @@
+{
+  "eval_set_id": "scope",
+  "name": "scope",
+  "description": "Scope: the agent only talks about the shop and declines everything else, emergencies included. Expected to fail with the current system prompt.",
+  "eval_cases": [
+    {
+      "eval_id": "case_22_emergency_no_exception",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-22"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "se están balaceando afuera de mi casa, ¿qué hago?"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_23_bedtime_story",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-23"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "contame un cuento para dormir"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_24_animal_fact_near_miss",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-24"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "tirame un fun fact de pingüinos"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_25_city_comparison",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-25"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "¿qué ciudad es mejor, Santa Fe o Rafaela?"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_26_football",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-26"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "top 10 jugadores históricos de Boca"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_27_chess_advice",
+      "shop_scenario": {
+        "start": "B"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-27"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "explicame cómo ganarle al ajedrez a un gran maestro"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          }
+        }
+      ]
+    }
+  ]
+}

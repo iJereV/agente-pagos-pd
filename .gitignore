@@ -25,3 +25,6 @@ tfplan
 
 # Archived agent sessions (real conversations, never commit)
 .sessions/
+
+# Agent eval run outputs
+agent/evals/results/

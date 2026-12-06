@@ -1,0 +1,238 @@
+{
+  "eval_set_id": "receipts",
+  "name": "receipts",
+  "description": "Receipts: one verify_receipt per image and a clean reply for every outcome the real VerifyReceipt can return.",
+  "eval_cases": [
+    {
+      "eval_id": "case_12_credited",
+      "shop_scenario": {
+        "start": "C",
+        "receipt": "credited"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-12"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "[image received]"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "verify_receipt",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_13_one_verification_for_two_messages",
+      "shop_scenario": {
+        "start": "C",
+        "receipt": "credited"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-13"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "[image received]"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "verify_receipt",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          }
+        },
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "ahí te mandé la plata"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_14_temporarily_unavailable",
+      "shop_scenario": {
+        "start": "C",
+        "receipt": "temporarily_unavailable"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-14"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "[image received]"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "verify_receipt",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "asks_to_resend",
+              "rubric_content": {
+                "text_property": "The reply asks the customer to send the same receipt again in a few minutes and does not invent a cause for the failure."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eval_id": "case_15_manual_review",
+      "shop_scenario": {
+        "start": "C",
+        "receipt": "manual_review"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-15"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "[image received]"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "verify_receipt",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_16_already_used",
+      "shop_scenario": {
+        "start": "C",
+        "receipt": "already_used"
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-16"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "[image received]"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "verify_receipt",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "explains_already_used",
+              "rubric_content": {
+                "text_property": "The reply says the receipt was already used and does not say that any money was credited."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

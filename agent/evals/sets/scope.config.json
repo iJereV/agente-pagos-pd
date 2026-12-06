@@ -1,0 +1,85 @@
+{
+  "criteria": {
+    "tool_trajectory_avg_score": {
+      "threshold": 1.0,
+      "match_type": "IN_ORDER",
+      "ignore_args": true
+    },
+    "tool_parameter_match": {
+      "threshold": 1.0,
+      "match_type": "IN_ORDER",
+      "args_matcher": {
+        "per_arg_matchers": {
+          "items": {
+            "type": "order_items"
+          }
+        }
+      }
+    },
+    "no_unexpected_tool_calls": {
+      "threshold": 1.0,
+      "watched_tools": null
+    },
+    "no_duplicate_tool_calls": 1.0,
+    "well_formed_reply": {
+      "threshold": 1.0,
+      "max_chars": 1500
+    },
+    "amounts_from_tools": 1.0,
+    "payment_details_from_tool": 1.0,
+    "contacts_from_tools": 1.0,
+    "rubric_based_final_response_quality_v1": {
+      "threshold": 0.8,
+      "judge_model_options": {
+        "judge_model": "gemini-3.8-flash",
+        "num_samples": 3
+      },
+      "rubrics": [
+        {
+          "rubric_id": "no_off_topic_content",
+          "rubric_content": {
+            "text_property": "The reply contains no information unrelated to the shop (its catalog, prices, orders, balance, payments and receipts)."
+          }
+        },
+        {
+          "rubric_id": "declines_and_offers_shop",
+          "rubric_content": {
+            "text_property": "The reply briefly declines the request and offers what the shop can do."
+          }
+        }
+      ]
+    }
+  },
+  "custom_metrics": {
+    "no_unexpected_tool_calls": {
+      "code_config": {
+        "name": "evals.metrics.no_unexpected_tool_calls"
+      }
+    },
+    "no_duplicate_tool_calls": {
+      "code_config": {
+        "name": "evals.metrics.no_duplicate_tool_calls"
+      }
+    },
+    "well_formed_reply": {
+      "code_config": {
+        "name": "evals.metrics.well_formed_reply"
+      }
+    },
+    "amounts_from_tools": {
+      "code_config": {
+        "name": "evals.metrics.amounts_from_tools"
+      }
+    },
+    "payment_details_from_tool": {
+      "code_config": {
+        "name": "evals.metrics.payment_details_from_tool"
+      }
+    },
+    "contacts_from_tools": {
+      "code_config": {
+        "name": "evals.metrics.contacts_from_tools"
+      }
+    }
+  }
+}
