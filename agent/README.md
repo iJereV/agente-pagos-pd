@@ -22,6 +22,10 @@ Every MCP request carries two headers built per call by the toolset's
   fetched from the runtime's service account (`sa-agent`).
 - `X-Turn-Token`: session state key `turn_token`, written by main-worker before the turn.
 
+For an mcp-shop on `localhost` or `127.0.0.1` (local runs and the evals) there is no Cloud
+Run IAM in front, so only `X-Turn-Token` is sent. The check is an exact host match, so the
+production URL always gets the ID token.
+
 The instruction is served through an `InstructionProvider`, which makes ADK skip state
 injection; otherwise `{{SIGN_IN_LINK}}` would be resolved as a state variable and fail.
 
