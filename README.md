@@ -45,6 +45,7 @@ docs/                 contracts and architecture diagram
 ## Documentation
 
 - [SETUP.md](SETUP.md): stand the whole system up from an empty project, plus local development.
+- [docs/ci-cd.md](docs/ci-cd.md): how changes reach production (pipeline, keyless auth, secrets, rollback) and the design decisions behind it.
 - [docs/evals.md](docs/evals.md): how the agent's decisions are evaluated: metrics, the rules they encode, the test backend and how to run the suite.
 - [docs/contracts.md](docs/contracts.md): the binding contract between services (topics, tokens, MCP tools, Firestore, Storage, environment variables).
 
