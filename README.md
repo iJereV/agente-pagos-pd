@@ -24,7 +24,8 @@ It is a teaching project about **agent governance**: where an LLM agent should d
 - **Tools live in a separate MCP server.** Keeping them out of the agent process keeps domain operations atomic, lets the agent's identity hold no data or secret access, and gives governance (policies, gateway, registry) a boundary to work on. The cost is one more service and one network hop per tool call.
 - **Least privilege by construction.** One service account per service, Storage access limited by prefix, and two Firestore databases (`channel`, `shop`) so IAM can separate conversation data from money data. CI deploys through Workload Identity Federation with no JSON keys and no data access.
 - **Event-driven delivery.** Pub/Sub decouples the public webhook from the agent and the slow image generation from the conversation. Every consumer is idempotent and every subscription has a dead-letter topic.
-- **Phase 2: governance layer.** Agent Gateway and Agent Identity in front of tool calls, Model Armor on inputs and outputs, Agent Registry, policies as code and evals built from traces. Phase 1 already keeps the invariants they build on.
+- **Phase 2: governance layer, one step at a time.** Done: the eval baseline (`docs/evals.md`), the agent running as its own Agent Identity, and `mcp-shop` registered in Agent Registry as an MCP server. Next: Agent Gateway with IAM/CEL policies, then Model Armor. Phase 1 already keeps the invariants they build on.
+- **The image generator stays event-driven.** Making it an A2A agent the shop agent calls would let the model trigger generation without a paid order, and the generator does no reasoning. A2A waits for an agent that does, such as a back-office agent for manual reviews.
 
 ## Repository layout
 
