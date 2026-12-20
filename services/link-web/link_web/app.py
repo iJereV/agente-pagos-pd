@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+from .auth_proxy import AuthHelperProxy, mount_auth_proxy
 from .domain import Purpose, Rejection
 from .page import IdentityConfig, render_link_page
 from .privacy import PRIVACY_PAGE
@@ -39,9 +40,15 @@ class LinkRequest(BaseModel):
     id_token: str = Field(min_length=1, max_length=8192)
 
 
-def create_app(service: LinkService, identity_config: IdentityConfig) -> FastAPI:
+def create_app(
+    service: LinkService,
+    identity_config: IdentityConfig,
+    auth_proxy: AuthHelperProxy | None = None,
+) -> FastAPI:
     app = FastAPI(title="link-web", docs_url=None, redoc_url=None, openapi_url=None)
     page = render_link_page(identity_config)
+    if auth_proxy is not None:
+        mount_auth_proxy(app, auth_proxy)
 
     @app.get("/link", response_class=HTMLResponse)
     def link_page() -> HTMLResponse:
