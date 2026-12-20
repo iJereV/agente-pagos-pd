@@ -90,7 +90,7 @@ An unset optional variable is not exported at all, so Terraform falls back to it
 
 ### 5. The agent is redeployed in place
 
-`deploy.py` updates the existing Agent Runtime resource (`AGENT_RESOURCE_NAME`). If a run ever creates a new resource, the workflow applies Terraform a second time to point `main-worker` at it and asks for the repository variable to be updated.
+`deploy.py` updates the existing Agent Runtime resource (`AGENT_RESOURCE_NAME`) when it runs as an Agent Identity. When the variable is empty, or names an engine that runs as a service account (an identity cannot be switched in place), it creates a new Agent Identity engine instead and leaves the old one alone. If a run creates a new resource, the workflow applies Terraform a second time to point `main-worker` at it and grant its identity `run.invoker` on `mcp-shop`, and asks for the repository variable to be updated.
 
 ### Rollback
 
@@ -145,6 +145,43 @@ After the initial setup (`SETUP.md` steps 6 to 10), production changes only thro
 
 This is a guard against accidents, not an access control: a project owner can still pass `-var image_tag=...` on purpose.
 
+## Agent Identity cutover
+
+The agent used to run as the service account `sa-agent`. It now runs as its Agent Identity, a principal the platform issues per engine:
+
+```
+principal://agents.global.proj-<PROJECT_NUMBER>.system.id.goog/resources/aiplatform/projects/<PROJECT_NUMBER>/locations/<REGION>/reasoningEngines/<ID>
+```
+
+- Its credentials are certificate-bound: the runtime holds a workload certificate that rotates, and tokens are only accepted over mTLS with it. The agent therefore calls `mcp-shop` on its mTLS URL (`https://mcp-shop-<PROJECT_NUMBER>.<REGION>.mtls.run.app/mcp`, derived by `deploy.py`), and ADK presents the certificate (`agent/shop_agent/mcp_headers.py`).
+- Model calls, sessions, logs, traces and metrics are covered by the roles the platform gives every agent identity (`roles/aiplatform.agentDefaultAccess`, `roles/aiplatform.agentContextEditor`). The only grant Terraform adds is `run.invoker` on `mcp-shop` (`infra/terraform/agent_identity.tf`).
+- A new engine is a new principal. Its grant is applied by the second Terraform run of the same deploy, so for a few seconds after creation it cannot call `mcp-shop` yet.
+- `sa-agent` and its grants are forgotten by Terraform, not deleted (`infra/terraform/retired_sa_agent.tf`), so CI's no-delete guard holds. They are removed by hand below.
+
+The first deploy with this change creates a new engine and switches to it. The old engine loses `run.invoker` on `mcp-shop` at the first Terraform apply of that run, so the agent is down until the new engine is live (several minutes). Sessions live in the engine, so open conversations start over.
+
+1. **Archive sessions.** Before merging, archive every agent session of the old engine (raw JSON, `turn_token` redacted) to `.sessions/` at the repository root. The folder is git-ignored and must never be committed: it holds real phone numbers and names.
+2. **Merge.** The Deploy run creates the new engine, prints its Agent Identity, points `main-worker` at it and grants it `run.invoker` on `mcp-shop`.
+3. **Update `AGENT_RESOURCE_NAME`.** Set the repository variable to the name in the run's notice (`gh variable set AGENT_RESOURCE_NAME --body 'projects/...'`). Until then every deploy points `main-worker` back at the old engine and creates yet another one.
+4. **Verify on WhatsApp.** A balance question exercises the model and an `mcp-shop` tool. A 401 or 403 from `mcp-shop` in the agent logs means the mTLS URL or the grant is wrong.
+5. **Clean up by hand** (project owner, after step 4; `OLD` is the previous resource name):
+
+   ```sh
+   P=agente-pagos-pd
+   SA=sa-agent@$P.iam.gserviceaccount.com
+   for role in roles/aiplatform.user roles/cloudtrace.agent roles/logging.logWriter roles/monitoring.metricWriter; do
+     gcloud projects remove-iam-policy-binding $P --member="serviceAccount:$SA" --role=$role --condition=None
+   done
+   gcloud iam service-accounts delete $SA --project=$P
+   # Deletes the old engine and its sessions (archived in step 1).
+   curl -X DELETE -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+     "https://us-central1-aiplatform.googleapis.com/v1/${OLD}?force=true"
+   ```
+
+   Deleting the service account also removes `sa-ci-deployer`'s `serviceAccountUser` grant on it. `run.invoker` needs no cleanup: the authoritative binding on `mcp-shop` already dropped it.
+
+There is no rollback to the old engine: it can no longer call `mcp-shop`, and reverting the commit would try to update the Agent Identity engine with a service account. A broken agent is fixed forward.
+
 ## Incident: agent segfault after the first CI deploy
 
 **Impact.** After the first deploys from GitHub Actions, every chat turn returned the fallback reply. The agent crashed with `Fatal Python error: Segmentation fault` on its first MCP tool call.
@@ -162,6 +199,7 @@ This is a guard against accidents, not an access control: a project owner can st
 ## Known limits and next steps
 
 - Rollback covers Cloud Run, not the agent.
+- `AGENT_RESOURCE_NAME` is updated by hand after a deploy creates a new engine; the workflow's token cannot write repository variables.
 - There is no Terraform plan preview on PRs, because the Workload Identity provider only trusts `main`. A read-only provider for pull requests would allow posting the plan as a PR comment.
 - There is no post-deploy smoke test; a failed agent is currently detected from logs. A synthetic chat turn after deploy would have caught the incident above automatically.
 - The `vertexai.Client` used by `deploy.py` is deprecated in favor of `agentplatform.Client`.
