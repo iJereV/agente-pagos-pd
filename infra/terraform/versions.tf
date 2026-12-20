@@ -2,9 +2,10 @@ terraform {
   required_version = ">= 1.6"
 
   required_providers {
+    # 7.x is the first major with google_agent_registry_service.
     google = {
       source  = "hashicorp/google"
-      version = "~> 6.0"
+      version = "~> 7.0"
     }
   }
 

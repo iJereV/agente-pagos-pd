@@ -93,6 +93,16 @@ resource "google_project_iam_custom_role" "ci_infra_manager" {
     "pubsub.topics.list",
     "pubsub.topics.setIamPolicy",
     "pubsub.topics.update",
+    # Agent Registry: register services such as mcp-shop. Kept here instead of
+    # granting roles/agentregistry.editor, because a new predefined role changes
+    # the projectIamAdmin condition below and forces a replacement CI refuses.
+    "agentregistry.mcpServers.get",
+    "agentregistry.operations.get",
+    "agentregistry.services.create",
+    "agentregistry.services.delete",
+    "agentregistry.services.get",
+    "agentregistry.services.list",
+    "agentregistry.services.update",
     # Identity Platform: configuration, never users. getSecret lets Terraform
     # refresh the Google provider config, whose client secret CI already holds.
     "firebaseauth.configs.create",

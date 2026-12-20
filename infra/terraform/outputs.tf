@@ -13,6 +13,11 @@ output "mcp_shop_url" {
   value       = "${google_cloud_run_v2_service.this["mcp-shop"].uri}/mcp"
 }
 
+output "mcp_shop_registry_resource" {
+  description = "Agent Registry MCP server resource for mcp-shop, as named by Agent Gateway policies."
+  value       = google_agent_registry_service.mcp_shop.registry_resource
+}
+
 output "link_web_url" {
   description = "Public URL of link-web as passed to main-worker (LINK_WEB_URL)."
   value       = local.run_url["link-web"]
