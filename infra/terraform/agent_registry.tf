@@ -16,8 +16,10 @@ resource "google_agent_registry_service" "mcp_shop" {
   display_name = "mcp-shop"
   description  = "Shop domain tools: prepaid balance, orders and transfer receipt verification."
 
+  # The URL the agent actually calls: the mTLS form of the deterministic URL,
+  # which agent/deploy.py derives the same way (mtls_url).
   interfaces {
-    url              = "${google_cloud_run_v2_service.this["mcp-shop"].uri}/mcp"
+    url              = "${trimsuffix(local.run_url["mcp-shop"], "run.app")}mtls.run.app/mcp"
     protocol_binding = "JSONRPC"
   }
 
