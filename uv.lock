@@ -873,6 +873,10 @@ wheels = [
 ]
 
 [package.optional-dependencies]
+aiohttp = [
+    { name = "aiohttp" },
+    { name = "requests" },
+]
 pyopenssl = [
     { name = "cryptography" },
 ]
@@ -882,7 +886,7 @@ requests = [
 
 [[package]]
 name = "google-cloud-aiplatform"
-version = "2.10.0"
+version = "2.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -899,9 +903,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4e/6a/d0f2c797c5b07115d74caeb04bb7083de77152d90a81f29e0287df155d49/google_cloud_aiplatform-2.10.0.tar.gz", hash = "sha256:9787cfa3a08b46331a85b867d55d7fb299f56ea50c73af4bfce56f6e37a5ffc7", size = 11256445, upload-time = "2026-11-18T00:14:44.305Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ac/0a/18c43f5415832f2aed4502f6091f242453f67ffcee205b2ec24a91de594a/google_cloud_aiplatform-2.11.0.tar.gz", hash = "sha256:e504fec4e72cfa7011ed01b2064596c46d6bf40adee82e347ff52ab8c0fe79de", size = 11290147, upload-time = "2026-12-03T01:41:14.722Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f0/cc/6b5ff0d2a44d0befd0d3481fbef20d878704ceb07c432ea6642ab70a65c2/google_cloud_aiplatform-2.10.0-py2.py3-none-any.whl", hash = "sha256:ccb996749788e0d94d7af1686911dae2c2b927fa14fc9a2e51b7c4703db32761", size = 9405684, upload-time = "2026-11-18T00:14:40.208Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/b4/3ee7e0787a8e130f2ddddd286b71d232d7b38da55c6c117ebd0fdfa7cb00/google_cloud_aiplatform-2.11.0-py2.py3-none-any.whl", hash = "sha256:5802b9579a425a5b4f1ec630b92050f64b726b554bdf35953344651a0c6e395e", size = 9426121, upload-time = "2026-12-03T01:41:11.817Z" },
 ]
 
 [package.optional-dependencies]
@@ -2977,7 +2981,7 @@ version = "0.1.0"
 source = { editable = "agent" }
 dependencies = [
     { name = "google-adk", extra = ["mcp"] },
-    { name = "google-auth", extra = ["requests"] },
+    { name = "google-auth", extra = ["aiohttp", "requests"] },
     { name = "google-cloud-aiplatform", extra = ["adk", "agent-engines"] },
     { name = "litellm" },
 ]
@@ -2985,8 +2989,8 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "google-adk", extras = ["mcp"], specifier = ">=2.15" },
-    { name = "google-auth", extras = ["requests"], specifier = ">=2.40" },
-    { name = "google-cloud-aiplatform", extras = ["agent-engines", "adk"], specifier = ">=2.10" },
+    { name = "google-auth", extras = ["requests", "aiohttp"], specifier = ">=2.62" },
+    { name = "google-cloud-aiplatform", extras = ["agent-engines", "adk"], specifier = ">=2.11" },
     { name = "litellm", specifier = ">=1.84" },
 ]
 

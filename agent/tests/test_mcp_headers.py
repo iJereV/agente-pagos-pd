@@ -65,3 +65,33 @@ async def test_any_other_host_still_gets_the_iam_token(url: str):
 
 def test_audience_is_service_base_url():
     assert audience_for("https://mcp-shop-xyz.a.run.app/mcp") == "https://mcp-shop-xyz.a.run.app"
+
+
+async def test_mtls_url_gets_a_token_for_the_mtls_base_url():
+    # A certificate-bound token is only accepted with the mTLS URL as its audience.
+    requested_audiences: list[str] = []
+
+    def fake_fetch(audience: str) -> str:
+        requested_audiences.append(audience)
+        return "bound-token"
+
+    url = "https://mcp-shop-912729587478.us-central1.mtls.run.app/mcp"
+    provider = make_header_provider(audience_for(url), fake_fetch)
+
+    headers = await provider(_context({}))
+
+    assert headers == {"Authorization": "Bearer bound-token"}
+    assert requested_audiences == ["https://mcp-shop-912729587478.us-central1.mtls.run.app"]
+
+
+async def test_a_fresh_token_is_fetched_for_every_request():
+    # Tokens are bound to the certificate current at fetch time; after a rotation an
+    # older token is rejected, so none is reused.
+    tokens = iter(["token-1", "token-2"])
+    provider = make_header_provider("https://aud", lambda _aud: next(tokens))
+
+    first = await provider(_context({}))
+    second = await provider(_context({}))
+
+    assert first["Authorization"] == "Bearer token-1"
+    assert second["Authorization"] == "Bearer token-2"

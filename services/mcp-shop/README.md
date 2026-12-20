@@ -2,7 +2,8 @@
 
 The deterministic half of the shop. The agent decides what a customer wants and writes the
 reply; this service validates, reads the truth and moves money. It is an MCP server
-(streamable HTTP at `/mcp`) on a private Cloud Run service that only `sa-agent` may invoke.
+(streamable HTTP at `/mcp`) on a private Cloud Run service that only the agent's Agent
+Identity may invoke, over its mTLS URL.
 
 ## The hexagon
 

@@ -136,7 +136,10 @@ locals {
   grantable_project_roles = setunion(
     local.deployer_project_roles,
     ["roles/datastore.user"],
-    local.agent_telemetry_roles,
+    # Telemetry roles of the retired sa-agent. Nothing grants them any more, but the
+    # condition below cannot change in place (CI would have to replace the binding,
+    # which terraform-apply-safe.sh refuses), so they stay listed.
+    ["roles/cloudtrace.agent", "roles/logging.logWriter", "roles/monitoring.metricWriter"],
   )
 }
 
@@ -170,7 +173,7 @@ resource "google_project_iam_member" "ci_deployer_iam_admin" {
   }
 }
 
-# Act as the runtime accounts (deploy Cloud Run and the agent) and as the Pub/Sub
+# Act as the runtime accounts (deploy Cloud Run) and as the Pub/Sub
 # push identity (create push subscriptions with OIDC tokens).
 resource "google_service_account_iam_member" "ci_deployer_acts_as" {
   for_each = toset(concat(local.runtime_service_accounts, ["sa-pubsub-push"]))

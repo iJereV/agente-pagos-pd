@@ -9,8 +9,13 @@ output "wa_webhook_url" {
 }
 
 output "mcp_shop_url" {
-  description = "MCP endpoint used by the agent (MCP_SHOP_URL)."
-  value       = "${google_cloud_run_v2_service.this["mcp-shop"].uri}/mcp"
+  description = "MCP endpoint on mcp-shop's deterministic URL. agent/deploy.py passes the agent its mTLS form (.mtls.run.app)."
+  value       = "${local.run_url["mcp-shop"]}/mcp"
+}
+
+output "agent_principal" {
+  description = "IAM principal of the agent's Agent Identity (empty until agent_resource_name is set)."
+  value       = var.agent_resource_name == "" ? "" : local.agent_principal
 }
 
 output "mcp_shop_registry_resource" {

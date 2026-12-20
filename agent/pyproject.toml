@@ -5,11 +5,15 @@ description = "ADK shop agent deployed to Agent Runtime (Vertex AI Agent Engine)
 requires-python = ">=3.12"
 dependencies = [
     "google-adk[mcp]>=2.15",
-    "google-auth[requests]>=2.40",
+    # >=2.62: under Agent Identity, ID tokens come from STS and are certificate-bound.
+    # aiohttp: ADK's MCP client presents the workload certificate through google-auth's
+    # async session, which needs it.
+    "google-auth[requests,aiohttp]>=2.62",
     # Vertex AI open models (MaaS) such as gpt-oss, through ADK's LiteLlm wrapper.
     "litellm>=1.84",
-    # AdkApp and the deploy client; Agent Runtime also installs it in the container.
-    "google-cloud-aiplatform[agent_engines,adk]>=2.10",
+    # AdkApp and the deploy client (>=2.11 for identity_type); Agent Runtime also
+    # installs it in the container.
+    "google-cloud-aiplatform[agent_engines,adk]>=2.11",
 ]
 
 [build-system]
