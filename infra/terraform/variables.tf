@@ -37,9 +37,14 @@ variable "use_placeholder_images" {
 }
 
 variable "agent_resource_name" {
-  description = "Agent Runtime resource name (projects/.../locations/.../reasoningEngines/...). Empty until the agent is deployed."
+  description = "Agent Runtime resource name (projects/.../locations/.../reasoningEngines/...). Empty until the agent is deployed. The engine's Agent Identity is the only principal allowed to invoke mcp-shop."
   type        = string
   default     = ""
+
+  validation {
+    condition     = can(regex("^(projects/[^/]+/locations/[^/]+/reasoningEngines/[0-9]+)?$", var.agent_resource_name))
+    error_message = "agent_resource_name must be empty or projects/<project>/locations/<region>/reasoningEngines/<id>."
+  }
 }
 
 # --- WhatsApp -----------------------------------------------------------------

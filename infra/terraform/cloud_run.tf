@@ -5,7 +5,8 @@ locals {
   placeholder_image = "us-docker.pkg.dev/cloudrun/container/hello"
 
   # Deterministic Cloud Run URLs (https://<service>-<project_number>.<region>.run.app).
-  # Used where referencing the resource's own `uri` would create a cycle.
+  # Used where referencing the resource's own `uri` would create a cycle, and for
+  # mcp-shop, whose mTLS form the agent calls (agent_identity.tf).
   run_url = {
     for name in ["wa-webhook", "main-worker", "mcp-shop", "image-generator", "link-web"] :
     name => "https://${name}-${data.google_project.this.number}.${var.region}.run.app"
@@ -218,12 +219,4 @@ resource "google_cloud_run_v2_service_iam_member" "pubsub_push_invoker" {
   location = var.region
   role     = "roles/run.invoker"
   member   = "serviceAccount:${local.sa["sa-pubsub-push"]}"
-}
-
-# Only the agent may invoke mcp-shop.
-resource "google_cloud_run_v2_service_iam_member" "agent_invokes_mcp_shop" {
-  name     = google_cloud_run_v2_service.this["mcp-shop"].name
-  location = var.region
-  role     = "roles/run.invoker"
-  member   = "serviceAccount:${local.sa["sa-agent"]}"
 }

@@ -38,6 +38,10 @@ def build_model(name: str, location: str) -> Gemini | LiteLlm:
 
 model = build_model(AGENT_MODEL, AGENT_MODEL_LOCATION)
 
+# On Agent Runtime, MCP_SHOP_URL is mcp-shop's mTLS URL and ADK presents the Agent
+# Identity's workload certificate on its own (see mcp_headers). An httpx_client_factory
+# would not help there: ADK replaces it with its mTLS transport.
+
 shop_tools = McpToolset(
     connection_params=StreamableHTTPConnectionParams(
         url=MCP_SHOP_URL,

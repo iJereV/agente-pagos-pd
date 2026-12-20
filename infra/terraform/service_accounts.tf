@@ -5,7 +5,6 @@ locals {
   service_accounts = {
     "sa-wa-webhook"      = "wa-webhook (public WhatsApp webhook)"
     "sa-main-worker"     = "main-worker (conversation orchestrator)"
-    "sa-agent"           = "Shop agent on Agent Runtime"
     "sa-mcp-shop"        = "mcp-shop (domain tools, money)"
     "sa-image-generator" = "image-generator"
     "sa-link-web"        = "link-web (Google sign-in and linking)"
@@ -26,11 +25,11 @@ resource "google_service_account" "this" {
 locals {
   sa = { for name, account in google_service_account.this : name => account.email }
 
-  # Service accounts that run our Cloud Run services and the agent; CI acts as them.
+  # Service accounts that run our Cloud Run services; CI acts as them. The agent has
+  # no service account: it runs as its Agent Identity (agent_identity.tf).
   runtime_service_accounts = [
     "sa-wa-webhook",
     "sa-main-worker",
-    "sa-agent",
     "sa-mcp-shop",
     "sa-image-generator",
     "sa-link-web",

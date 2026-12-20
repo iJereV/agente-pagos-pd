@@ -188,7 +188,7 @@ Verifiers read `TOKEN_SIGNER` (`iam` or `local`) and `TOKEN_ISSUER` (the main-wo
 
 ## MCP server (`mcp-shop`)
 
-Streamable HTTP MCP endpoint at `/mcp`. Cloud Run IAM (only `sa-agent` may invoke) plus `X-Turn-Token` on every request.
+Streamable HTTP MCP endpoint at `/mcp`. Cloud Run IAM (only the agent's Agent Identity may invoke, over the mTLS URL `*.mtls.run.app`) plus `X-Turn-Token` on every request.
 
 | Tool | Arguments | Requires | Returns (JSON) |
 |---|---|---|---|
@@ -306,4 +306,4 @@ Secrets come from Secret Manager, mounted as env vars by Cloud Run.
 
 ## Service accounts
 
-`sa-wa-webhook`, `sa-main-worker`, `sa-agent` (also `logging.logWriter`, `cloudtrace.agent`, `monitoring.metricWriter` for Agent Runtime telemetry), `sa-mcp-shop`, `sa-image-generator`, `sa-link-web`, `sa-pubsub-push`, `sa-ci-deployer`. Permissions as in the design plan's service account table; `sa-link-web` may also publish to `wa-inbound`.
+`sa-wa-webhook`, `sa-main-worker`, `sa-mcp-shop`, `sa-image-generator`, `sa-link-web`, `sa-pubsub-push`, `sa-ci-deployer`. Permissions as in the design plan's service account table; `sa-link-web` may also publish to `wa-inbound`. The agent has no service account: it runs as its Agent Identity, whose only granted role is `run.invoker` on mcp-shop (model, sessions and telemetry come from the platform's default agent roles).

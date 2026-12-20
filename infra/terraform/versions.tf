@@ -1,5 +1,6 @@
 terraform {
-  required_version = ">= 1.6"
+  # >= 1.7 for `removed` blocks (retired_sa_agent.tf).
+  required_version = ">= 1.7"
 
   required_providers {
     google = {
