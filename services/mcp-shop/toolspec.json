@@ -1,0 +1,89 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Create order"
+      },
+      "description": "Place an order priced by the shop, paid from the balance. Needs a fresh sign-in.",
+      "inputSchema": {
+        "properties": {
+          "items": {
+            "description": "Order lines, e.g. [{\"animal\": \"dog\", \"qty\": 2}]. animal is one of dog, penguin, capybara; qty is 1 to 5.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "create_orderArguments",
+        "type": "object"
+      },
+      "name": "create_order"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Get balance"
+      },
+      "description": "The customer's prepaid balance. Needs a fresh sign-in.",
+      "inputSchema": {
+        "properties": {},
+        "title": "get_balanceArguments",
+        "type": "object"
+      },
+      "name": "get_balance"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Get order status"
+      },
+      "description": "Payment status of one of the customer's orders.",
+      "inputSchema": {
+        "properties": {
+          "order_id": {
+            "title": "Order Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "title": "get_order_statusArguments",
+        "type": "object"
+      },
+      "name": "get_order_status"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false,
+        "title": "Verify receipt"
+      },
+      "description": "Verify the customer's last transfer receipt and add it to the balance.",
+      "inputSchema": {
+        "properties": {},
+        "title": "verify_receiptArguments",
+        "type": "object"
+      },
+      "name": "verify_receipt"
+    }
+  ]
+}

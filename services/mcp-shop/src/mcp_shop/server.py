@@ -7,6 +7,7 @@ from typing import Annotated, Any
 
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -40,12 +41,30 @@ def build_server(shop: Shop) -> MCPServer:
         except InvalidTurnToken as error:
             raise ToolError("invalid turn token") from error
 
-    @server.tool()
+    # Annotations are hints for governance (Agent Registry, Agent Gateway policies),
+    # never a security boundary: the shop enforces every rule itself.
+    @server.tool(
+        annotations=ToolAnnotations(
+            title="Get balance",
+            read_only_hint=False,  # the first call grants the one-time welcome credit
+            destructive_hint=False,
+            idempotent_hint=True,
+            open_world_hint=False,
+        )
+    )
     async def get_balance(ctx: Context) -> dict[str, Any]:
         """The customer's prepaid balance. Needs a fresh sign-in."""
         return _json(await shop.get_balance(await caller(ctx)))
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(
+            title="Create order",
+            read_only_hint=False,
+            destructive_hint=True,  # debits the balance
+            idempotent_hint=False,
+            open_world_hint=False,
+        )
+    )
     async def create_order(
         items: Annotated[list[dict[str, Any]], Field(description=ITEMS_DESCRIPTION)],
         ctx: Context,
@@ -53,12 +72,28 @@ def build_server(shop: Shop) -> MCPServer:
         """Place an order priced by the shop, paid from the balance. Needs a fresh sign-in."""
         return _json(await shop.create_order(await caller(ctx), items))
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(
+            title="Verify receipt",
+            read_only_hint=False,
+            destructive_hint=False,  # only credits the balance
+            idempotent_hint=True,  # a transfer is never credited twice
+            open_world_hint=True,  # searches Mercado Pago
+        )
+    )
     async def verify_receipt(ctx: Context) -> dict[str, Any]:
         """Verify the customer's last transfer receipt and add it to the balance."""
         return _json(await shop.verify_receipt(await caller(ctx)))
 
-    @server.tool()
+    @server.tool(
+        annotations=ToolAnnotations(
+            title="Get order status",
+            read_only_hint=True,
+            destructive_hint=False,
+            idempotent_hint=True,
+            open_world_hint=False,
+        )
+    )
     async def get_order_status(order_id: str, ctx: Context) -> dict[str, Any]:
         """Payment status of one of the customer's orders."""
         return _json(await shop.get_order_status(await caller(ctx), order_id))
