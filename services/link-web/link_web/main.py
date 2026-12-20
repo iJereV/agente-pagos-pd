@@ -8,6 +8,7 @@ from .adapters.firebase_identity import FirebaseIdentityVerifier
 from .adapters.firestore_store import FirestoreChannelStore
 from .adapters.shared_adapters import PubSubPublisher, SharedLinkTokenVerifier
 from .app import create_app
+from .auth_proxy import AuthHelperProxy
 from .logging_setup import configure_logging
 from .page import IdentityConfig
 from .service import LinkService
@@ -31,6 +32,8 @@ app = create_app(
     _service,
     IdentityConfig(
         api_key=os.environ["IDENTITY_API_KEY"],
+        # link-web's own host: Firebase's helpers are proxied under /__/auth/ (auth_proxy.py).
         auth_domain=os.environ["IDENTITY_AUTH_DOMAIN"],
     ),
+    auth_proxy=AuthHelperProxy.for_project(_project),
 )

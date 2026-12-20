@@ -104,7 +104,9 @@ locals {
         TOKEN_SIGNER         = "iam"
         TOKEN_ISSUER         = local.sa["sa-main-worker"]
         IDENTITY_API_KEY     = google_apikeys_key.identity_web.key_string
-        IDENTITY_AUTH_DOMAIN = "${var.project_id}.firebaseapp.com"
+        # link-web's own host: it proxies Firebase's /__/auth/ helpers, so they are
+        # same-origin with the page and Safari's ITP cannot drop their state.
+        IDENTITY_AUTH_DOMAIN = trimprefix(local.run_url["link-web"], "https://")
       }
       secrets = []
     }

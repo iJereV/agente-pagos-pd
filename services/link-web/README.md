@@ -13,6 +13,7 @@ Token, Firestore and event shapes are defined in [docs/contracts.md](../../docs/
 | Method | Path | Behaviour |
 |---|---|---|
 | `GET` | `/link?t=<link token>` | Sign-in page (Spanish copy). Loads the Firebase JS SDK from `gstatic.com`, signs in with Google (popup, redirect fallback) and posts both tokens to `/api/link`. Sent with `Referrer-Policy: no-referrer` and `Cache-Control: no-store` because the token is in the URL; the server never echoes the token. |
+| `GET`, `POST` | `/__/auth/*` | Transparent proxy to `https://<project>.firebaseapp.com/__/auth/*`, Firebase's sign-in helpers (`auth_proxy.py`). Never a redirect of its own; dot segments get 404. |
 | `POST` | `/api/link` | Body `{"link_token", "id_token"}`. `200 {"status": "linked" \| "reauthenticated"}` or `{"status": <code>}` with 400 (`invalid_link`, `token_not_found`, `token_mismatch`), 401 (`invalid_identity`), 403 (`google_account_required`), 409 (`not_linked`, `account_mismatch`, `number_linked_to_other_account`, `account_linked_to_other_number`), 410 (`token_used`, `token_expired`, including a link token past its JWT `exp`). |
 
 ## Flow of `POST /api/link`
@@ -43,6 +44,7 @@ link_web/
   service.py    use case
   page.py       HTML page
   app.py        FastAPI routes (driving adapter)
+  auth_proxy.py reverse proxy for Firebase's /__/auth/ helpers
   main.py       composition root
   adapters/     Firestore, Identity Platform token verification, shared tokens and Pub/Sub
 ```
@@ -53,9 +55,14 @@ link_web/
 `channel`), `WA_INBOUND_TOPIC`, `IDENTITY_API_KEY`, `IDENTITY_AUTH_DOMAIN`,
 `TOKEN_SIGNER` and `TOKEN_ISSUER` (read by `shared.tokens`), `PORT` (default `8080`).
 
-Identity Platform must list the link-web host among its authorized domains. Browsers
-that block third-party storage can break the redirect fallback when the page host and
-`IDENTITY_AUTH_DOMAIN` differ; the popup flow is the primary path.
+`IDENTITY_AUTH_DOMAIN` is link-web's own host, not `<project>.firebaseapp.com`. Firebase's
+sign-in helpers are proxied under `/__/auth/`, so they are same-origin with the page.
+When the two hosts differ, browsers that partition third-party storage (Safari's ITP)
+drop the helper's state and Google sign-in fails with "missing initial state" (option 3
+of Firebase's [redirect best practices](https://firebase.google.com/docs/auth/web/redirect-best-practices)).
+
+Identity Platform must list the link-web host among its authorized domains, and the
+OAuth client must allow `https://<link-web host>/__/auth/handler` as a redirect URI.
 
 ## Run and test
 

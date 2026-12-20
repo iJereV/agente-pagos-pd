@@ -63,7 +63,7 @@ Identity Platform's Google provider needs an OAuth web client, which Terraform c
 1. **APIs & Services > OAuth consent screen**: configure it (External, app name, support email). Scopes: `openid`, `email`, `profile`.
 2. **APIs & Services > Credentials > Create credentials > OAuth client ID**, type **Web application**.
    - Authorized JavaScript origins: `https://<PROJECT_ID>.firebaseapp.com` and the link-web URL (after step 6).
-   - Authorized redirect URI: `https://<PROJECT_ID>.firebaseapp.com/__/auth/handler`.
+   - Authorized redirect URIs: `https://<PROJECT_ID>.firebaseapp.com/__/auth/handler` and, after step 6, `https://link-web-<PROJECT_NUMBER>.<REGION>.run.app/__/auth/handler`. The second is the one in use: link-web is its own auth domain and proxies Firebase's helpers (see `services/link-web/README.md`).
 3. Copy the client id and secret into `terraform.tfvars` (`google_oauth_client_id`, `google_oauth_client_secret`). The secret variable is marked sensitive; it still ends up in the Terraform state, which lives in a private, versioned bucket.
 
 ## 5. Bootstrap
@@ -291,7 +291,7 @@ From [docs/contracts.md](docs/contracts.md). On Cloud Run, Terraform sets all of
 | `IMAGE_MODEL_LOCATION` | image-generator | | `global` (where a Gemini image model is served; ignored for `@cf/`) |
 | `DAILY_GENERATION_CAP` | image-generator | | `200` |
 | `IDENTITY_API_KEY` | link-web | | browser API key, public by design (created by Terraform) |
-| `IDENTITY_AUTH_DOMAIN` | link-web | | `<PROJECT_ID>.firebaseapp.com` |
+| `IDENTITY_AUTH_DOMAIN` | link-web | | link-web's own host, `link-web-<PROJECT_NUMBER>.<REGION>.run.app` |
 | `MCP_SHOP_URL` | agent | | `https://<mcp-shop>/mcp` |
 | `AGENT_MODEL` | agent | | `gemini-3.8-flash`; a `vertex_ai/<publisher>/<model>` id selects an open model through LiteLLM |
 | `PAYMENT_ALIAS`, `PAYMENT_CVU`, `PAYMENT_HOLDER` | agent | alias or CVU | Where customers transfer to. In CI, repository variables of the same names |
