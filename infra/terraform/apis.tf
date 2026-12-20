@@ -1,5 +1,6 @@
 locals {
   apis = toset([
+    "agentregistry.googleapis.com",
     "aiplatform.googleapis.com",
     "apikeys.googleapis.com",
     "artifactregistry.googleapis.com",

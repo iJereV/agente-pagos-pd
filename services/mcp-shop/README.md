@@ -48,6 +48,21 @@ token. A missing or invalid token is a tool error, not a closed outcome.
 Response shapes are defined in [`docs/contracts.md`](../../docs/contracts.md). Money is always
 integer cents.
 
+### Agent Registry tool spec
+
+mcp-shop is registered in Agent Registry as an MCP server (`infra/terraform/agent_registry.tf`).
+The registry does not introspect a manually registered server, so Terraform uploads
+[`toolspec.json`](toolspec.json): the tools' names, input schemas and MCP annotations, generated
+from the server. `tests/test_shop_toolspec.py` fails when it drifts. After changing a tool,
+regenerate it:
+
+```bash
+uv run --package mcp-shop python -m mcp_shop.toolspec services/mcp-shop/toolspec.json
+```
+
+The annotations (`readOnlyHint`, `destructiveHint`, …) are hints that Agent Gateway policies can
+use. They are not a security boundary: every rule is still enforced by the shop.
+
 ## Domain rules
 
 - **Prepaid balance:** every customer gets a one-time welcome credit of `WELCOME_CREDIT_CENTS`,
