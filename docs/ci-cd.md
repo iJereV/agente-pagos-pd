@@ -186,7 +186,7 @@ There is no rollback to the old engine: it can no longer call `mcp-shop`, and re
 The agent used to call `mcp-shop` on its mTLS URL (`*.mtls.run.app`) with an ID token bound to the runtime's workload certificate, authorized by `run.invoker` on `mcp-shop`. An Agent Gateway terminates TLS and opens a new connection without that certificate, so the two do not mix. Now:
 
 - The agent's engine is attached to the Agent Gateway `shop-egress` (`deploy.py`, `AGENT_GATEWAY`). Every outbound call of the agent goes through it.
-- The gateway sends each request to IAP, which evaluates an IAM Unified Access Policy bound to the gateway (`infra/terraform/agent_gateway.tf`): deny MCP prompts and resources, deny destructive tools other than `create_order`, allow the mcp-shop tools from `services/mcp-shop/toolspec.json` and the MCP session methods, allow the Google APIs the runtime needs. The policy runs in `DRY_RUN` (`agent_gateway_enforcement_mode`): decisions are logged, nothing is blocked. `ENFORCED` comes in a later change, after the logs show no unexpected denial.
+- The gateway sends each request to IAP, which evaluates an IAM Unified Access Policy bound to the gateway (`infra/terraform/agent_gateway.tf`): deny MCP prompts and resources, deny destructive tools other than `create_order`, allow the mcp-shop tools from `services/mcp-shop/toolspec.json` and the MCP session methods, allow the Google APIs the runtime needs. The policy is `ENFORCED` (`agent_gateway_enforcement_mode`): a denied call gets a 403 from the gateway and never reaches its destination. It ran in `DRY_RUN` first, until the logs showed no unexpected denial. Set the variable to `DRY_RUN` to log decisions without blocking, for example while trying a new rule.
 - `mcp-shop` takes internal traffic only and has its invoker IAM check disabled. The gateway reaches it through a network attachment into the `agent-egress` VPC, where a private DNS zone for mcp-shop's exact host points at a Private Service Connect endpoint for Google APIs.
 - The agent sends only `X-Turn-Token`; customer identity is unchanged.
 - The gateway's service agent and its three project roles come from `infra/bootstrap/bootstrap.sh`: CI's `projectIamAdmin` condition does not cover them, and widening it forces a replacement the no-delete guard refuses.
@@ -196,7 +196,7 @@ The Deploy run applies Terraform before it redeploys the agent. Between the two,
 
 1. **Bootstrap** (project owner, before merging; already done in `agente-pagos-pd`): run `infra/bootstrap/bootstrap.sh <PROJECT_ID>`, or just its "Agent Gateway service agent" step. Wait a couple of minutes for IAM to propagate.
 2. **Merge.** The Deploy run creates the network, the gateway, the authorization extension and policy, the access policy and its binding, makes `mcp-shop` internal, then updates the engine in place attached to the gateway.
-3. **Verify on WhatsApp.** A balance question exercises the model and an `mcp-shop` tool. Then check the dry-run decisions in Cloud Logging (IAP logs for the gateway): every call the agent made should be allowed.
+3. **Verify on WhatsApp.** A balance question exercises the model and an `mcp-shop` tool. Then check the decisions in Cloud Logging, log `networkservices.googleapis.com/gateway_requests`, field `jsonPayload.authzPolicyInfo.result`: every call the agent made should be `ALLOWED`. The IAP audit logs are no help here: they show `granted` even for a denied call.
 4. **Clean up by hand** (project owner, after step 3; `ENGINE` is the current resource name):
 
    ```sh
