@@ -180,6 +180,12 @@ resource "google_project_iam_custom_role" "ci_infra_manager" {
     "networkservices.googleapis.com/agentGateways.searchPolicyBindings",
     "networkservices.googleapis.com/agentGateways.updatePolicyBinding",
     "networkservices.operations.get",
+    # A Google APIs PSC endpoint registers itself in a Service Directory namespace.
+    "servicedirectory.namespaces.create",
+    "servicedirectory.namespaces.delete",
+    "servicedirectory.namespaces.get",
+    "servicedirectory.namespaces.list",
+    "servicedirectory.namespaces.update",
     # IAM Unified Access Policy for the gateway and its binding to the gateway.
     "iam.accesspolicies.bind",
     "iam.accesspolicies.create",
