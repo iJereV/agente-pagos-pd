@@ -4,6 +4,7 @@ The model only copies what is printed. Amounts and times are parsed by domain co
 Bare model ids select Gemini; ``<publisher>/<model>`` ids go through `vertex_maas_extractor`.
 """
 
+import httpx
 from google import genai
 from google.genai import errors, types
 from pydantic import ValidationError
@@ -33,6 +34,7 @@ class GeminiReceiptExtractor:
                 ),
             )
             fields = ReceiptFields.model_validate_json(response.text or "")
-        except (errors.APIError, ValidationError) as exc:
+        # TransportError: the last attempt timed out or could not connect.
+        except (errors.APIError, httpx.TransportError, ValidationError) as exc:
             raise ExtractionUnavailable(f"{self._model}: {type(exc).__name__}") from exc
         return RawReceipt(**fields.model_dump())

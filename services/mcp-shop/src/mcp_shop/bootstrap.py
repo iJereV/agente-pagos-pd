@@ -33,6 +33,10 @@ from mcp_shop.ports.transfers import TransferVerifier
 
 MP_TIMEOUT_SECONDS = 10.0
 EXTRACTION_TIMEOUT_SECONDS = 60.0
+# A Gemini call can hang without answering. Each attempt is cut at this timeout and
+# retried. The attempts plus their backoff stay under mcp-shop's 120 s request timeout.
+GEMINI_ATTEMPT_TIMEOUT_SECONDS = 30.0
+GEMINI_ATTEMPTS = 3
 CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 
 
@@ -73,14 +77,16 @@ def build_extractor(settings: Settings) -> ReceiptExtractor:
             vertexai=True,
             project=settings.project,
             location=location,
-            # Retry only transient failures; a 403 is a real permission error.
+            # Retry only transient failures (timeouts included); a 403 is a real
+            # permission error.
             http_options=types.HttpOptions(
+                timeout=int(GEMINI_ATTEMPT_TIMEOUT_SECONDS * 1000),
                 retry_options=types.HttpRetryOptions(
-                    attempts=6,
+                    attempts=GEMINI_ATTEMPTS,
                     initial_delay=1.0,
                     max_delay=8.0,
                     http_status_codes=[408, 429, 500, 502, 503, 504],
-                )
+                ),
             ),
         ),
         model,

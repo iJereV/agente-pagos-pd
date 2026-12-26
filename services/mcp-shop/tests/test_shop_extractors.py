@@ -8,7 +8,11 @@ from mcp_shop.adapters.vertex_maas_extractor import (
     VertexMaasReceiptExtractor,
     chat_completions_url,
 )
-from mcp_shop.bootstrap import build_extractor
+from mcp_shop.bootstrap import (
+    GEMINI_ATTEMPT_TIMEOUT_SECONDS,
+    GEMINI_ATTEMPTS,
+    build_extractor,
+)
 from mcp_shop.config import Settings
 from mcp_shop.domain.receipts import RawReceipt
 from mcp_shop.ports.receipts import ExtractionUnavailable, ReceiptFile
@@ -150,3 +154,30 @@ def test_gemini_retries_transient_errors_but_not_forbidden(monkeypatch):
     retry = extractor._client._api_client._http_options.retry_options
     assert {429, 503} <= set(retry.http_status_codes)
     assert 403 not in retry.http_status_codes
+
+
+def test_gemini_attempts_are_cut_before_the_request_timeout(monkeypatch):
+    extractor = build_extractor(settings_with(monkeypatch, EXTRACTION_MODEL="gemini-3.8-flash"))
+
+    options = extractor._client._api_client._http_options
+    assert options.timeout == GEMINI_ATTEMPT_TIMEOUT_SECONDS * 1000
+    assert options.retry_options.attempts == GEMINI_ATTEMPTS
+    backoff = sum(min(2**n, options.retry_options.max_delay) for n in range(GEMINI_ATTEMPTS - 1))
+    assert GEMINI_ATTEMPTS * GEMINI_ATTEMPT_TIMEOUT_SECONDS + backoff < 120
+
+
+class _HangingModels:
+    async def generate_content(self, **_):
+        raise httpx.ReadTimeout("no answer")
+
+
+class _HangingClient:
+    class aio:  # mirrors genai.Client.aio
+        models = _HangingModels()
+
+
+async def test_gemini_timeout_becomes_extraction_unavailable():
+    extractor = GeminiReceiptExtractor(_HangingClient(), "gemini-3.8-flash")
+
+    with pytest.raises(ExtractionUnavailable):
+        await extractor.extract(ReceiptFile(data=b"img", mime_type="image/png"))
