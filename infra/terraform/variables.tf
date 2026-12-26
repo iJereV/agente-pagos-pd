@@ -37,13 +37,24 @@ variable "use_placeholder_images" {
 }
 
 variable "agent_resource_name" {
-  description = "Agent Runtime resource name (projects/.../locations/.../reasoningEngines/...). Empty until the agent is deployed. The engine's Agent Identity is the only principal allowed to invoke mcp-shop."
+  description = "Agent Runtime resource name (projects/.../locations/.../reasoningEngines/...). Empty until the agent is deployed. main-worker runs its turns on this engine."
   type        = string
   default     = ""
 
   validation {
     condition     = can(regex("^(projects/[^/]+/locations/[^/]+/reasoningEngines/[0-9]+)?$", var.agent_resource_name))
     error_message = "agent_resource_name must be empty or projects/<project>/locations/<region>/reasoningEngines/<id>."
+  }
+}
+
+variable "agent_gateway_enforcement_mode" {
+  description = "How the Agent Gateway applies the egress access policy: DRY_RUN logs the decisions without blocking, ENFORCED blocks denied calls."
+  type        = string
+  default     = "DRY_RUN"
+
+  validation {
+    condition     = contains(["DRY_RUN", "ENFORCED"], var.agent_gateway_enforcement_mode)
+    error_message = "agent_gateway_enforcement_mode must be DRY_RUN or ENFORCED."
   }
 }
 

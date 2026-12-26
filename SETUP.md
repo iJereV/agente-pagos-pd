@@ -137,12 +137,13 @@ cd infra/terraform
 export GOOGLE_CLOUD_PROJECT=<PROJECT_ID> GOOGLE_CLOUD_LOCATION=us-central1
 export MCP_SHOP_URL=$(terraform output -raw mcp_shop_url)
 export AGENT_STAGING_BUCKET=gs://$(terraform output -raw agent_staging_bucket)
+export AGENT_GATEWAY=$(terraform output -raw agent_gateway)
 cd ../..
 uv sync --all-packages
 uv run python agent/deploy.py
 ```
 
-The agent runs as its Agent Identity (no service account) and calls mcp-shop on its mTLS URL. The last line printed is the Agent Runtime resource name, `projects/<PROJECT_NUMBER>/locations/us-central1/reasoningEngines/<ID>`. Put it in `terraform.tfvars` as `agent_resource_name`.
+The agent runs as its Agent Identity (no service account) and is attached to the Agent Gateway, the only way to reach mcp-shop, which takes internal traffic only. The last line printed is the Agent Runtime resource name, `projects/<PROJECT_NUMBER>/locations/us-central1/reasoningEngines/<ID>`. Put it in `terraform.tfvars` as `agent_resource_name`.
 
 Google's Agents CLI (`agents-cli deploy --deployment-target agent_runtime ...`) is an alternative; it builds a container from a `Dockerfile` and creates a different kind of resource. See [agent/README.md](agent/README.md#agents-cli-interactive-alternative). CI uses `deploy.py`.
 
@@ -152,7 +153,7 @@ Google's Agents CLI (`agents-cli deploy --deployment-target agent_runtime ...`) 
 terraform -chdir=infra/terraform apply -var use_placeholder_images=false -var image_tag=$TAG
 ```
 
-main-worker now has `AGENT_RESOURCE_NAME`, and the agent's identity may invoke mcp-shop. Set `use_placeholder_images = false` in `terraform.tfvars` too, so a later local plan does not revert to the placeholder. Do not put `image_tag` in `terraform.tfvars`: a fixed tag goes stale after the next deploy, and applying it would roll the services back.
+main-worker now has `AGENT_RESOURCE_NAME`. The agent needs no grant on mcp-shop: the Agent Gateway's access policy covers every agent identity of the project. Set `use_placeholder_images = false` in `terraform.tfvars` too, so a later local plan does not revert to the placeholder. Do not put `image_tag` in `terraform.tfvars`: a fixed tag goes stale after the next deploy, and applying it would roll the services back.
 
 Steps 8 to 10 are the only local deploys. Once step 12 is done, every change reaches production through `main` and the Deploy workflow.
 
@@ -293,6 +294,7 @@ From [docs/contracts.md](docs/contracts.md). On Cloud Run, Terraform sets all of
 | `IDENTITY_API_KEY` | link-web | | browser API key, public by design (created by Terraform) |
 | `IDENTITY_AUTH_DOMAIN` | link-web | | link-web's own host, `link-web-<PROJECT_NUMBER>.<REGION>.run.app` |
 | `MCP_SHOP_URL` | agent | | `https://<mcp-shop>/mcp` |
+| `AGENT_GATEWAY` | `agent/deploy.py` | yes | Agent Gateway the engine is attached to (`terraform output agent_gateway`) |
 | `AGENT_MODEL` | agent | | `gemini-3.8-flash`; a `vertex_ai/<publisher>/<model>` id selects an open model through LiteLLM |
 | `PAYMENT_ALIAS`, `PAYMENT_CVU`, `PAYMENT_HOLDER` | agent | alias or CVU | Where customers transfer to. In CI, repository variables of the same names |
 | `AGENT_MODEL_LOCATION` | agent | | `global` (where the agent model is served; the agent itself runs in `GOOGLE_CLOUD_LOCATION`) |

@@ -36,6 +36,23 @@ gcloud services enable \
   storage.googleapis.com \
   --project "$PROJECT_ID"
 
+# The Agent Gateway's service agent reads the egress network attachment and peers DNS
+# into the VPC (infra/terraform/agent_gateway.tf). Granted here, by an owner, because
+# CI's projectIamAdmin condition (wif.tf) only covers the roles Terraform grants, and
+# widening it forces a replacement CI refuses. IAM takes a minute or two to propagate,
+# so run this before the apply that creates the gateway.
+step "Agent Gateway service agent"
+gcloud services enable networkservices.googleapis.com --project "$PROJECT_ID"
+gcloud beta services identity create --service=networkservices.googleapis.com \
+  --project "$PROJECT_ID" >/dev/null
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format="value(projectNumber)")
+GATEWAY_AGENT="service-${PROJECT_NUMBER}@gcp-sa-agentgateway.iam.gserviceaccount.com"
+for role in roles/agentgateway.serviceAgent roles/compute.networkViewer roles/dns.reader; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:${GATEWAY_AGENT}" --role="$role" --condition=None >/dev/null
+done
+echo "${GATEWAY_AGENT}: agentgateway.serviceAgent, compute.networkViewer, dns.reader"
+
 step "Terraform state bucket gs://${STATE_BUCKET}"
 if gcloud storage buckets describe "gs://${STATE_BUCKET}" --project "$PROJECT_ID" >/dev/null 2>&1; then
   echo "already exists"

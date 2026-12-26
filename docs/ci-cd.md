@@ -90,7 +90,7 @@ An unset optional variable is not exported at all, so Terraform falls back to it
 
 ### 5. The agent is redeployed in place
 
-`deploy.py` updates the existing Agent Runtime resource (`AGENT_RESOURCE_NAME`) when it runs as an Agent Identity. When the variable is empty, or names an engine that runs as a service account (an identity cannot be switched in place), it creates a new Agent Identity engine instead and leaves the old one alone. If a run creates a new resource, the workflow applies Terraform a second time to point `main-worker` at it and grant its identity `run.invoker` on `mcp-shop`, and asks for the repository variable to be updated.
+`deploy.py` updates the existing Agent Runtime resource (`AGENT_RESOURCE_NAME`) when it runs as an Agent Identity. When the variable is empty, or names an engine that runs as a service account (an identity cannot be switched in place), it creates a new Agent Identity engine instead and leaves the old one alone. Every created or updated engine is attached to the Agent Gateway (`AGENT_GATEWAY`, from `terraform output agent_gateway`). If a run creates a new resource, the workflow applies Terraform a second time to point `main-worker` at it, and asks for the repository variable to be updated. The new engine's identity needs no grant: the gateway's access policy covers every agent identity of the project.
 
 ### Rollback
 
@@ -153,9 +153,8 @@ The agent used to run as the service account `sa-agent`. It now runs as its Agen
 principal://agents.global.proj-<PROJECT_NUMBER>.system.id.goog/resources/aiplatform/projects/<PROJECT_NUMBER>/locations/<REGION>/reasoningEngines/<ID>
 ```
 
-- Its credentials are certificate-bound: the runtime holds a workload certificate that rotates, and tokens are only accepted over mTLS with it. The agent therefore calls `mcp-shop` on its mTLS URL (`https://mcp-shop-<PROJECT_NUMBER>.<REGION>.mtls.run.app/mcp`, derived by `deploy.py`), and ADK presents the certificate (`agent/shop_agent/mcp_headers.py`).
-- Model calls, sessions, logs, traces and metrics are covered by the roles the platform gives every agent identity (`roles/aiplatform.agentDefaultAccess`, `roles/aiplatform.agentContextEditor`). The only grant Terraform adds is `run.invoker` on `mcp-shop` (`infra/terraform/agent_identity.tf`).
-- A new engine is a new principal. Its grant is applied by the second Terraform run of the same deploy, so for a few seconds after creation it cannot call `mcp-shop` yet.
+- Model calls, sessions, logs, traces and metrics are covered by the roles the platform gives every agent identity (`roles/aiplatform.agentDefaultAccess`, `roles/aiplatform.agentContextEditor`).
+- At this cutover the agent reached `mcp-shop` with Cloud Run IAM (`run.invoker`) over mcp-shop's mTLS URL. That model was replaced by the Agent Gateway; see [Agent Gateway cutover](#agent-gateway-cutover).
 - `sa-agent` and its grants are forgotten by Terraform, not deleted (`infra/terraform/retired_sa_agent.tf`), so CI's no-delete guard holds. They are removed by hand below.
 
 The first deploy with this change creates a new engine and switches to it. The old engine loses `run.invoker` on `mcp-shop` at the first Terraform apply of that run, so the agent is down until the new engine is live (several minutes). Sessions live in the engine, so open conversations start over.
@@ -178,9 +177,37 @@ The first deploy with this change creates a new engine and switches to it. The o
      "https://us-central1-aiplatform.googleapis.com/v1/${OLD}?force=true"
    ```
 
-   Deleting the service account also removes `sa-ci-deployer`'s `serviceAccountUser` grant on it. `run.invoker` needs no cleanup: the authoritative binding on `mcp-shop` already dropped it.
+   Deleting the service account also removes `sa-ci-deployer`'s `serviceAccountUser` grant on it. Its `run.invoker` needed no cleanup: the authoritative binding on `mcp-shop` dropped it.
 
 There is no rollback to the old engine: it can no longer call `mcp-shop`, and reverting the commit would try to update the Agent Identity engine with a service account. A broken agent is fixed forward.
+
+## Agent Gateway cutover
+
+The agent used to call `mcp-shop` on its mTLS URL (`*.mtls.run.app`) with an ID token bound to the runtime's workload certificate, authorized by `run.invoker` on `mcp-shop`. An Agent Gateway terminates TLS and opens a new connection without that certificate, so the two do not mix. Now:
+
+- The agent's engine is attached to the Agent Gateway `shop-egress` (`deploy.py`, `AGENT_GATEWAY`). Every outbound call of the agent goes through it.
+- The gateway sends each request to IAP, which evaluates an IAM Unified Access Policy bound to the gateway (`infra/terraform/agent_gateway.tf`): deny MCP prompts and resources, deny destructive tools other than `create_order`, allow the mcp-shop tools from `services/mcp-shop/toolspec.json` and the MCP session methods, allow the Google APIs the runtime needs. The policy runs in `DRY_RUN` (`agent_gateway_enforcement_mode`): decisions are logged, nothing is blocked. `ENFORCED` comes in a later change, after the logs show no unexpected denial.
+- `mcp-shop` takes internal traffic only and has its invoker IAM check disabled. The gateway reaches it through a network attachment into the `agent-egress` VPC, where a private DNS zone for mcp-shop's exact host points at a Private Service Connect endpoint for Google APIs.
+- The agent sends only `X-Turn-Token`; customer identity is unchanged.
+- The gateway's service agent and its three project roles come from `infra/bootstrap/bootstrap.sh`: CI's `projectIamAdmin` condition does not cover them, and widening it forces a replacement the no-delete guard refuses.
+- `run.invoker` on `mcp-shop` is forgotten by Terraform, not deleted (`infra/terraform/retired_mcp_shop_invoker.tf`). It is unused, since the invoker check is off, and is removed by hand below.
+
+The Deploy run applies Terraform before it redeploys the agent. Between the two, `mcp-shop` is already internal while the running engine is not yet attached to the gateway, so tool calls fail for a few minutes (the agent deploy). Conversations without tool calls keep working.
+
+1. **Bootstrap** (project owner, before merging; already done in `agente-pagos-pd`): run `infra/bootstrap/bootstrap.sh <PROJECT_ID>`, or just its "Agent Gateway service agent" step. Wait a couple of minutes for IAM to propagate.
+2. **Merge.** The Deploy run creates the network, the gateway, the authorization extension and policy, the access policy and its binding, makes `mcp-shop` internal, then updates the engine in place attached to the gateway.
+3. **Verify on WhatsApp.** A balance question exercises the model and an `mcp-shop` tool. Then check the dry-run decisions in Cloud Logging (IAP logs for the gateway): every call the agent made should be allowed.
+4. **Clean up by hand** (project owner, after step 3; `ENGINE` is the current resource name):
+
+   ```sh
+   P=agente-pagos-pd
+   N=$(gcloud projects describe $P --format='value(projectNumber)')
+   gcloud run services remove-iam-policy-binding mcp-shop --project=$P --region=us-central1 \
+     --role=roles/run.invoker \
+     --member="principal://agents.global.proj-$N.system.id.goog/resources/aiplatform/$ENGINE"
+   ```
+
+There is no rollback by reverting the commit: the plan would delete the gateway and its network, which the no-delete guard refuses. A broken agent is fixed forward; going back to the mTLS model would be a deliberate change run by hand.
 
 ## Incident: agent segfault after the first CI deploy
 

@@ -188,7 +188,7 @@ Verifiers read `TOKEN_SIGNER` (`iam` or `local`) and `TOKEN_ISSUER` (the main-wo
 
 ## MCP server (`mcp-shop`)
 
-Streamable HTTP MCP endpoint at `/mcp`. Cloud Run IAM (only the agent's Agent Identity may invoke, over the mTLS URL `*.mtls.run.app`) plus `X-Turn-Token` on every request.
+Streamable HTTP MCP endpoint at `/mcp`. Internal ingress with the invoker IAM check disabled: the agent reaches it only through the Agent Gateway, whose IAM access policy authorizes each MCP method and tool (`infra/terraform/agent_gateway.tf`). `X-Turn-Token` on every request.
 
 | Tool | Arguments | Requires | Returns (JSON) |
 |---|---|---|---|
@@ -299,6 +299,7 @@ Secrets come from Secret Manager, mounted as env vars by Cloud Run.
 | `IDENTITY_API_KEY` | link-web | | Identity Platform web API key (public by design) |
 | `IDENTITY_AUTH_DOMAIN` | link-web | | link-web's own host (`link-web-<project_number>.<region>.run.app`); it proxies `/__/auth/` |
 | `MCP_SHOP_URL` | agent | | `https://<mcp-shop>/mcp` |
+| `AGENT_GATEWAY` | `agent/deploy.py` | yes | Agent Gateway the engine is attached to (`terraform output agent_gateway`) |
 | `AGENT_MODEL` | agent | | default `gemini-3.8-flash` (Gemini on Vertex AI); a `vertex_ai/<publisher>/<model>` id selects an open model through LiteLLM |
 | `PAYMENT_ALIAS`, `PAYMENT_CVU`, `PAYMENT_HOLDER` | agent | yes (alias or CVU) | where customers transfer to; returned by `get_payment_details` |
 | `AGENT_MODEL_LOCATION` | agent | | default `global` (where the agent model is served; the agent runs in `GOOGLE_CLOUD_LOCATION`) |
@@ -306,4 +307,4 @@ Secrets come from Secret Manager, mounted as env vars by Cloud Run.
 
 ## Service accounts
 
-`sa-wa-webhook`, `sa-main-worker`, `sa-mcp-shop`, `sa-image-generator`, `sa-link-web`, `sa-pubsub-push`, `sa-ci-deployer`. Permissions as in the design plan's service account table; `sa-link-web` may also publish to `wa-inbound`. The agent has no service account: it runs as its Agent Identity, whose only granted role is `run.invoker` on mcp-shop (model, sessions and telemetry come from the platform's default agent roles).
+`sa-wa-webhook`, `sa-main-worker`, `sa-mcp-shop`, `sa-image-generator`, `sa-link-web`, `sa-pubsub-push`, `sa-ci-deployer`. Permissions as in the design plan's service account table; `sa-link-web` may also publish to `wa-inbound`. The agent has no service account: it runs as its Agent Identity, which holds no grant of its own (model, sessions and telemetry come from the platform's default agent roles; mcp-shop is authorized by the Agent Gateway's access policy).

@@ -6,7 +6,7 @@ locals {
 
   # Deterministic Cloud Run URLs (https://<service>-<project_number>.<region>.run.app).
   # Used where referencing the resource's own `uri` would create a cycle, and for
-  # mcp-shop, whose mTLS form the agent calls (agent_identity.tf).
+  # mcp-shop, whose exact host the Agent Gateway resolves (agent_gateway.tf).
   run_url = {
     for name in ["wa-webhook", "main-worker", "mcp-shop", "image-generator", "link-web"] :
     name => "https://${name}-${data.google_project.this.number}.${var.region}.run.app"
@@ -19,11 +19,12 @@ locals {
 
   services = {
     "wa-webhook" = {
-      service_account = "sa-wa-webhook"
-      public          = true
-      timeout         = "30s"
-      max_instances   = 5
-      health_path     = null
+      service_account      = "sa-wa-webhook"
+      public               = true
+      behind_agent_gateway = false
+      timeout              = "30s"
+      max_instances        = 5
+      health_path          = null
       env = {
         WA_INBOUND_TOPIC = google_pubsub_topic.this["wa-inbound"].name
       }
@@ -31,11 +32,12 @@ locals {
     }
 
     "main-worker" = {
-      service_account = "sa-main-worker"
-      public          = false
-      timeout         = "300s"
-      max_instances   = 3
-      health_path     = null
+      service_account      = "sa-main-worker"
+      public               = false
+      behind_agent_gateway = false
+      timeout              = "300s"
+      max_instances        = 3
+      health_path          = null
       env = {
         WA_PHONE_NUMBER_ID      = var.wa_phone_number_id
         META_GRAPH_VERSION      = var.meta_graph_version
@@ -56,9 +58,12 @@ locals {
     "mcp-shop" = {
       service_account = "sa-mcp-shop"
       public          = false
-      timeout         = "120s"
-      max_instances   = 3
-      health_path     = "/health"
+      # Internal ingress, no invoker IAM check: reached only through the Agent
+      # Gateway, which authorizes the agent's calls (agent_gateway.tf).
+      behind_agent_gateway = true
+      timeout              = "120s"
+      max_instances        = 3
+      health_path          = "/health"
       env = {
         FIRESTORE_SHOP_DB         = google_firestore_database.this["shop"].name
         MEDIA_BUCKET              = google_storage_bucket.media.name
@@ -76,11 +81,12 @@ locals {
     }
 
     "image-generator" = {
-      service_account = "sa-image-generator"
-      public          = false
-      timeout         = "600s"
-      max_instances   = 2
-      health_path     = null
+      service_account      = "sa-image-generator"
+      public               = false
+      behind_agent_gateway = false
+      timeout              = "600s"
+      max_instances        = 2
+      health_path          = null
       env = {
         MEDIA_BUCKET          = google_storage_bucket.media.name
         ORDER_READY_TOPIC     = google_pubsub_topic.this["order-ready"].name
@@ -93,11 +99,12 @@ locals {
     }
 
     "link-web" = {
-      service_account = "sa-link-web"
-      public          = true
-      timeout         = "30s"
-      max_instances   = 3
-      health_path     = null
+      service_account      = "sa-link-web"
+      public               = true
+      behind_agent_gateway = false
+      timeout              = "30s"
+      max_instances        = 3
+      health_path          = null
       env = {
         WA_INBOUND_TOPIC     = google_pubsub_topic.this["wa-inbound"].name
         FIRESTORE_CHANNEL_DB = google_firestore_database.this["channel"].name
@@ -118,7 +125,9 @@ resource "google_cloud_run_v2_service" "this" {
 
   name     = each.key
   location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
+  ingress  = each.value.behind_agent_gateway ? "INGRESS_TRAFFIC_INTERNAL_ONLY" : "INGRESS_TRAFFIC_ALL"
+  # Only set where it is disabled, so the other services keep the API default.
+  invoker_iam_disabled = each.value.behind_agent_gateway ? true : null
 
   # Stateless services: allow `terraform destroy` to tear them down.
   deletion_protection = false

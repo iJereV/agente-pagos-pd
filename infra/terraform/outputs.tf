@@ -9,8 +9,13 @@ output "wa_webhook_url" {
 }
 
 output "mcp_shop_url" {
-  description = "MCP endpoint on mcp-shop's deterministic URL. agent/deploy.py passes the agent its mTLS form (.mtls.run.app)."
+  description = "MCP endpoint on mcp-shop's deterministic URL, the one the agent calls through the Agent Gateway."
   value       = "${local.run_url["mcp-shop"]}/mcp"
+}
+
+output "agent_gateway" {
+  description = "Agent Gateway the agent's engine is attached to (AGENT_GATEWAY for agent/deploy.py)."
+  value       = google_network_services_agent_gateway.shop_egress.id
 }
 
 output "agent_principal" {
