@@ -3,10 +3,11 @@ terraform {
   required_version = ">= 1.7"
 
   required_providers {
-    # 7.x is the first major with google_agent_registry_service.
+    # 8.6 is the first release whose access-policy binding takes a resource
+    # target, which binding the Agent Gateway's policy needs.
     google = {
       source  = "hashicorp/google"
-      version = "~> 7.0"
+      version = "~> 8.6"
     }
   }
 
