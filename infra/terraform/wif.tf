@@ -96,7 +96,11 @@ resource "google_project_iam_custom_role" "ci_infra_manager" {
     # Agent Registry: register services such as mcp-shop. Kept here instead of
     # granting roles/agentregistry.editor, because a new predefined role changes
     # the projectIamAdmin condition below and forces a replacement CI refuses.
+    # The list permissions are checked when the Agent Gateway reads the registry.
+    "agentregistry.agents.list",
+    "agentregistry.endpoints.list",
     "agentregistry.mcpServers.get",
+    "agentregistry.mcpServers.list",
     "agentregistry.operations.get",
     "agentregistry.services.create",
     "agentregistry.services.delete",
