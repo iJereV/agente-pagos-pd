@@ -50,7 +50,7 @@ variable "agent_resource_name" {
 variable "agent_gateway_enforcement_mode" {
   description = "How the Agent Gateway applies the egress access policy: DRY_RUN logs the decisions without blocking, ENFORCED blocks denied calls."
   type        = string
-  default     = "DRY_RUN"
+  default     = "ENFORCED"
 
   validation {
     condition     = contains(["DRY_RUN", "ENFORCED"], var.agent_gateway_enforcement_mode)
