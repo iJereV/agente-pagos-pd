@@ -53,6 +53,22 @@ for role in roles/agentgateway.serviceAgent roles/compute.networkViewer roles/dn
 done
 echo "${GATEWAY_AGENT}: agentgateway.serviceAgent, compute.networkViewer, dns.reader"
 
+# Creating the gateway needs compute.networkAttachments.use on the egress network
+# attachment, and Google only honours it through roles/compute.networkAdmin: the same
+# permission in CI's custom role is rejected. Same projectIamAdmin limit as above, so
+# an owner grants it. sa-ci-deployer is created by the first apply (wif.tf): on a new
+# project, run this script again after that apply.
+step "CI deployer: Compute Network Admin"
+CI_DEPLOYER="sa-ci-deployer@${PROJECT_ID}.iam.gserviceaccount.com"
+if gcloud iam service-accounts describe "$CI_DEPLOYER" --project "$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:${CI_DEPLOYER}" --role=roles/compute.networkAdmin \
+    --condition=None >/dev/null
+  echo "${CI_DEPLOYER}: compute.networkAdmin"
+else
+  echo "${CI_DEPLOYER} does not exist yet: run this script again after the first apply"
+fi
+
 step "Terraform state bucket gs://${STATE_BUCKET}"
 if gcloud storage buckets describe "gs://${STATE_BUCKET}" --project "$PROJECT_ID" >/dev/null 2>&1; then
   echo "already exists"
