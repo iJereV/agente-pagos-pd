@@ -9,7 +9,7 @@ from google.adk.tools.mcp_tool.mcp_session_manager import StreamableHTTPConnecti
 from google.adk.tools.mcp_tool.mcp_toolset import McpToolset
 
 from .instruction import shop_instruction
-from .mcp_headers import audience_for, make_header_provider
+from .mcp_headers import make_header_provider
 from .output_guard import strip_control_tokens
 from .tools import get_catalog, get_payment_details, request_sign_in
 
@@ -38,17 +38,15 @@ def build_model(name: str, location: str) -> Gemini | LiteLlm:
 
 model = build_model(AGENT_MODEL, AGENT_MODEL_LOCATION)
 
-# On Agent Runtime, MCP_SHOP_URL is mcp-shop's mTLS URL and ADK presents the Agent
-# Identity's workload certificate on its own (see mcp_headers). An httpx_client_factory
-# would not help there: ADK replaces it with its mTLS transport.
-
+# On Agent Runtime, MCP_SHOP_URL is mcp-shop's deterministic URL; the engine's Agent
+# Gateway routes the call and authorizes it (see mcp_headers).
 shop_tools = McpToolset(
     connection_params=StreamableHTTPConnectionParams(
         url=MCP_SHOP_URL,
         timeout=MCP_TIMEOUT_SECONDS,
     ),
     tool_filter=["get_balance", "create_order", "verify_receipt", "get_order_status"],
-    header_provider=make_header_provider(audience_for(MCP_SHOP_URL)),
+    header_provider=make_header_provider(),
 )
 
 root_agent = Agent(

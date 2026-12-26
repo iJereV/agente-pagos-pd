@@ -14,27 +14,22 @@ data directly: domain tools live in mcp-shop. Contracts:
 | `request_sign_in()` | local | Sets `sign_in_requested=True` in session state; the reply may carry `{{SIGN_IN_LINK}}`, which main-worker removes; the link goes out as a WhatsApp button under the reply. |
 | `get_balance`, `create_order`, `verify_receipt`, `get_order_status` | mcp-shop | `McpToolset` over streamable HTTP at `MCP_SHOP_URL`. |
 
-Every MCP request carries two headers built per call by the toolset's
-`header_provider` (ADK calls it with a `ReadonlyContext` before `tools/list` and every
-`tools/call`):
-
-- `Authorization: Bearer <Google ID token>` for the mcp-shop base URL (Cloud Run IAM),
-  fetched for the agent's Agent Identity on every request (never cached).
-- `X-Turn-Token`: session state key `turn_token`, written by main-worker before the turn.
+Every MCP request carries `X-Turn-Token` (session state key `turn_token`, written by
+main-worker before the turn), built per call by the toolset's `header_provider` (ADK calls
+it with a `ReadonlyContext` before `tools/list` and every `tools/call`). mcp-shop takes the
+customer's identity from it.
 
 On Agent Runtime the agent runs as its Agent Identity, a per-engine principal
 (`principal://agents.global.proj-<PROJECT_NUMBER>.system.id.goog/resources/aiplatform/<engine>`),
-not a service account. Its ID tokens are bound to the runtime's workload certificate, so
-`MCP_SHOP_URL` is mcp-shop's mTLS URL (`https://mcp-shop-<PROJECT_NUMBER>.<REGION>.mtls.run.app/mcp`)
-and the connection must present that certificate. ADK's MCP client does this by itself when
-google-auth finds the certificate (`GOOGLE_API_CERTIFICATE_CONFIG`, set by the runtime);
-`tests/test_mcp_mtls.py` pins that behaviour. The certificate rotates: a token is bound to
-the certificate current when it was fetched, and after a rotation a 401 on the mTLS URL makes
-google-auth reload the certificate and retry, while the next request fetches a new token.
+not a service account, and its engine is attached to an Agent Gateway. Every outbound call
+goes through the gateway, which authorizes it against an IAM access policy: which MCP methods
+and mcp-shop tools the project's agents may call, and which Google APIs they may reach
+(`infra/terraform/agent_gateway.tf`). mcp-shop takes internal traffic only, so the gateway is
+the only way in, and `MCP_SHOP_URL` is its plain deterministic URL
+(`https://mcp-shop-<PROJECT_NUMBER>.<REGION>.run.app/mcp`). The agent sends no credential of
+its own to mcp-shop.
 
-For an mcp-shop on `localhost` or `127.0.0.1` (local runs and the evals) there is no Cloud
-Run IAM in front, so only `X-Turn-Token` is sent. The check is an exact host match, so the
-production URL always gets the ID token.
+Local runs and the evals call an mcp-shop on `localhost` with the same header and no gateway.
 
 The instruction is served through an `InstructionProvider`, which makes ADK skip state
 injection; otherwise `{{SIGN_IN_LINK}}` would be resolved as a state variable and fail.
@@ -55,13 +50,15 @@ MCP session setup, long enough for an mcp-shop cold start).
 export GOOGLE_CLOUD_PROJECT=my-project GOOGLE_CLOUD_LOCATION=us-central1
 export MCP_SHOP_URL=https://mcp-shop-<PROJECT_NUMBER>.us-central1.run.app/mcp  # terraform output mcp_shop_url
 export AGENT_STAGING_BUCKET=gs://my-project-agent-staging
+export AGENT_GATEWAY=projects/my-project/locations/us-central1/agentGateways/shop-egress  # terraform output agent_gateway
 # export AGENT_RESOURCE_NAME=projects/.../locations/us-central1/reasoningEngines/...  # update in place
 uv run python agent/deploy.py
 ```
 
 `deploy.py` wraps the agent in `vertexai.agent_engines.AdkApp` and passes `env_vars`,
-`requirements` and `extra_packages=["shop_agent"]`. It rewrites `MCP_SHOP_URL` to its
-mTLS form (`.mtls.run.app`; the hash URL `*.a.run.app` has none and is rejected). Then:
+`requirements` and `extra_packages=["shop_agent"]`, and attaches the engine to
+`AGENT_GATEWAY` (`agent_gateway_config.agent_to_anywhere_config`; required, since mcp-shop
+is unreachable without it). Then:
 
 - `AGENT_RESOURCE_NAME` names an engine whose `spec.identity_type` is `AGENT_IDENTITY`:
   `.update(name=...)` in place.
@@ -70,9 +67,9 @@ mTLS form (`.mtls.run.app`; the hash URL `*.a.run.app` has none and is rejected)
   engine is left untouched.
 
 The last stdout line is the resource name, which main-worker needs as
-`AGENT_RESOURCE_NAME`; Terraform derives the identity's principal from it and grants it
-`run.invoker` on mcp-shop. See the cutover runbook in
-[docs/ci-cd.md](../docs/ci-cd.md#agent-identity-cutover).
+`AGENT_RESOURCE_NAME`. A new engine needs no grant: the gateway's access policy covers every
+agent identity of the project. See the cutover runbooks in
+[docs/ci-cd.md](../docs/ci-cd.md#agent-gateway-cutover).
 
 ### Agents CLI (interactive alternative)
 
@@ -84,7 +81,7 @@ cd agent
 agents-cli scaffold enhance --from-adk-project      # writes agents-cli-manifest.yaml only
 agents-cli deploy --deployment-target agent_runtime \
   --project my-project --region us-central1 \
-  --env-vars MCP_SHOP_URL=https://mcp-shop-<PROJECT_NUMBER>.us-central1.mtls.run.app/mcp,AGENT_MODEL=gemini-3.8-flash,AGENT_MODEL_LOCATION=global
+  --env-vars MCP_SHOP_URL=https://mcp-shop-<PROJECT_NUMBER>.us-central1.run.app/mcp,AGENT_MODEL=gemini-3.8-flash,AGENT_MODEL_LOCATION=global
 ```
 
 Agents CLI deploys to Agent Runtime as a container that Agent Runtime builds from a
@@ -93,7 +90,7 @@ Agents CLI deploys to Agent Runtime as a container that Agent Runtime builds fro
 resource from the source-based one `deploy.py` creates (an existing agent cannot switch
 between the two), so set main-worker's `AGENT_RESOURCE_NAME` to whichever you deploy.
 The tool is young and has not been exercised against this repository (nor with Agent
-Identity, which the grants on mcp-shop assume), so `deploy.py`
+Identity or the Agent Gateway, which mcp-shop requires), so `deploy.py`
 stays the reproducible path used by CI. See
 [Deploy to Agent Runtime with Agents CLI](https://adk.dev/deploy/agent-runtime/agents-cli/).
 

@@ -4,8 +4,10 @@ Configuration comes from the environment (the same variables CI sets):
 
     GOOGLE_CLOUD_PROJECT    project id
     GOOGLE_CLOUD_LOCATION   region, default us-central1
-    MCP_SHOP_URL            https://mcp-shop-<project_number>.<region>.run.app/mcp; the agent
-                            gets its mTLS form (.mtls.run.app), see mtls_url()
+    MCP_SHOP_URL            https://mcp-shop-<project_number>.<region>.run.app/mcp
+    AGENT_GATEWAY           projects/<project>/locations/<region>/agentGateways/<name>, the
+                            Agent Gateway the engine sends its egress through (terraform
+                            output agent_gateway); mcp-shop is only reachable through it
     AGENT_MODEL             optional, default gemini-3.8-flash (vertex_ai/<publisher>/<id>
                             selects a Vertex AI open model through LiteLLM)
     AGENT_MODEL_LOCATION    optional, default global (where the model is served)
@@ -20,17 +22,16 @@ Configuration comes from the environment (the same variables CI sets):
 The agent runs as its Agent Identity (identity_type AGENT_IDENTITY), never as a
 service account. An engine's identity cannot be changed, so when AGENT_RESOURCE_NAME
 is empty or names an engine that does not run as an Agent Identity, a new engine is
-created and the old one is left untouched.
+created and the old one is left untouched. Both a created and an updated engine are
+attached to AGENT_GATEWAY.
 
 The last line of stdout is the resource name `projects/.../reasoningEngines/...`.
 """
 
 import os
-import re
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 # Agent Runtime unpickles the agent on Python 3.12. Closures are pickled by
 # value as bytecode, which is not portable across minor versions: deploying
@@ -48,8 +49,8 @@ import vertexai
 from vertexai.agent_engines import AdkApp
 
 # Nothing from shop_agent is imported at module level: importing any of its modules
-# runs shop_agent/__init__.py, which imports the agent, and the agent reads
-# MCP_SHOP_URL at import. main() imports it only after setting the mTLS URL.
+# runs shop_agent/__init__.py, which imports the agent, and the agent reads its
+# environment at import. main() imports it only after setting the defaults below.
 
 AGENT_DIR = Path(__file__).resolve().parent
 PACKAGE = "shop_agent"
@@ -64,7 +65,8 @@ AGENT_ENV_DEFAULTS = {
 REQUIREMENTS = [
     "google-cloud-aiplatform[agent_engines,adk]>=2.11",
     "google-adk[mcp]>=2.15",
-    # >=2.62: certificate-bound ID tokens; aiohttp: ADK's mTLS channel to mcp-shop.
+    # >=2.62: Agent Identity credentials. aiohttp: on Agent Runtime, ADK's MCP client
+    # connects through google-auth's async session, which needs it.
     "google-auth[requests,aiohttp]>=2.62",
     "litellm>=1.84",
     # The agent is pickled locally and unpickled remotely: pin the same versions.
@@ -72,29 +74,10 @@ REQUIREMENTS = [
     f"pydantic=={pydantic.VERSION}",
 ]
 
-# Only the deterministic Cloud Run URL (<service>-<project_number>.<region>.run.app)
-# has an mTLS form; the hash URL (<service>-<hash>-<region code>.a.run.app) does not.
-_RUN_APP_HOST = re.compile(r"^[a-z0-9-]+-[0-9]+\.[a-z0-9-]+\.(mtls\.)?run\.app$")
 
-
-def mtls_url(url: str) -> str:
-    """The mTLS form of a deterministic Cloud Run URL: ``.run.app`` -> ``.mtls.run.app``.
-
-    Under Agent Identity, ID tokens are bound to the runtime's workload certificate,
-    and Cloud Run only accepts them on its mTLS endpoint with that certificate
-    presented. Already-mTLS URLs are returned unchanged.
-    """
-    parts = urlsplit(url)
-    host = parts.hostname or ""
-    if parts.scheme != "https" or not _RUN_APP_HOST.match(host) or parts.port is not None:
-        raise ValueError(
-            f"MCP_SHOP_URL must be https://<service>-<project_number>.<region>.run.app/..., "
-            f"got {url!r}"
-        )
-    if host.endswith(".mtls.run.app"):
-        return url
-    mtls_host = host.removesuffix("run.app") + "mtls.run.app"
-    return parts._replace(netloc=mtls_host).geturl()
+def gateway_config(gateway: str) -> dict[str, Any]:
+    """Engine config that sends all of the agent's egress through the Agent Gateway."""
+    return {"agent_gateway_config": {"agent_to_anywhere_config": {"agent_gateway": gateway}}}
 
 
 def runs_as_agent_identity(engine: Any) -> bool:
@@ -130,9 +113,13 @@ def main() -> None:
     project = os.environ["GOOGLE_CLOUD_PROJECT"]
     location = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
     resource_name = os.environ.get("AGENT_RESOURCE_NAME")
-    # The agent module reads MCP_SHOP_URL at import and the pickled toolset keeps it,
-    # so the mTLS URL must be in place before the import below.
-    os.environ["MCP_SHOP_URL"] = mtls_url(os.environ["MCP_SHOP_URL"])
+    # mcp-shop takes only internal traffic: an engine outside the gateway cannot reach it.
+    gateway = os.environ.get("AGENT_GATEWAY", "").strip()
+    if not gateway:
+        sys.exit(
+            "AGENT_GATEWAY is required: the Agent Gateway resource name "
+            "(terraform -chdir=infra/terraform output -raw agent_gateway)."
+        )
     # The deployed agent reads these at import time; the local import below needs them too.
     for name, default in AGENT_ENV_DEFAULTS.items():
         os.environ.setdefault(name, default)
@@ -142,11 +129,9 @@ def main() -> None:
 
     # extra_packages are archived relative to the working directory.
     os.chdir(AGENT_DIR)
-    from shop_agent.agent import MCP_SHOP_URL, root_agent
+    from shop_agent.agent import root_agent
     from shop_agent.tools import PAYMENT_ENV
 
-    if MCP_SHOP_URL != os.environ["MCP_SHOP_URL"]:
-        sys.exit(f"shop_agent was imported before the mTLS URL was set ({MCP_SHOP_URL}).")
     # Where customers pay; get_payment_details only repeats these values.
     env_vars |= {name: os.environ[name] for name in PAYMENT_ENV.values() if os.environ.get(name)}
 
@@ -156,6 +141,7 @@ def main() -> None:
         "requirements": REQUIREMENTS,
         "extra_packages": [PACKAGE],
         "env_vars": env_vars,
+        **gateway_config(gateway),
     }
     client = vertexai.Client(project=project, location=location)
     remote = deploy(client, AdkApp(agent=root_agent), config, resource_name)

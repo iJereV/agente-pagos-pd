@@ -176,13 +176,15 @@ jobs:
           cd infra/terraform
           export MCP_SHOP_URL="$(terraform output -raw mcp_shop_url)"
           export AGENT_STAGING_BUCKET="gs://$(terraform output -raw agent_staging_bucket)"
+          export AGENT_GATEWAY="$(terraform output -raw agent_gateway)"
           cd "$GITHUB_WORKSPACE"
           export GOOGLE_CLOUD_PROJECT="$PROJECT_ID"
           export GOOGLE_CLOUD_LOCATION="$REGION"
           export AGENT_RESOURCE_NAME="${TF_VAR_agent_resource_name:-}"
           uv sync --all-packages --locked
           # deploy.py updates the engine in place only if it runs as an Agent Identity;
-          # otherwise it creates a new one. It prints the resource name as its last line.
+          # otherwise it creates a new one. Either way the engine is attached to the
+          # Agent Gateway. It prints the resource name as its last line.
           uv run python agent/deploy.py | tee agent-deploy.log
           name="$(grep -v '^[[:space:]]*$' agent-deploy.log | tail -n 1 | tr -d '[:space:]')"
           case "$name" in
@@ -191,9 +193,9 @@ jobs:
           esac
           echo "resource_name=$name" >> "$GITHUB_OUTPUT"
 
-      # First deployment (or a recreated agent): point main-worker at it, grant its
-      # Agent Identity run.invoker on mcp-shop, and ask for the repository variable to
-      # be updated so later runs keep it.
+      # First deployment (or a recreated agent): point main-worker at it and ask for
+      # the repository variable to be updated so later runs keep it. Its Agent Identity
+      # needs no grant: the gateway's access policy covers every agent of the project.
       - name: Wire main-worker to a new agent
         if: steps.agent.outputs.resource_name != '' && steps.agent.outputs.resource_name != vars.AGENT_RESOURCE_NAME
         working-directory: infra/terraform

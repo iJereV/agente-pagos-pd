@@ -74,7 +74,7 @@ Receipt cases also name the outcome they need (`credited`, `temporarily_unavaila
 | Agent: instruction, local tools, ADK runner | Real, the same `root_agent` that is deployed. |
 | Model | Real Gemini on Vertex AI (`AGENT_MODEL`, `AGENT_MODEL_LOCATION`). |
 | MCP server and domain | Real `build_app` and `Shop`. |
-| Identity | Fake: the turn token is an opaque string mapped to a caller. No Cloud Run IAM; the agent skips the ID token only for a loopback URL. |
+| Identity | Fake: the turn token is an opaque string mapped to a caller. No Agent Gateway; the agent sends only `X-Turn-Token`, as it does in production. |
 | Firestore, Storage, Mercado Pago, Pub/Sub, receipt extraction | In-memory fakes with fixed data and a fixed clock. |
 | Payment details | Synthetic: alias `tienda.demo`, holder `TIENDA DEMO`. |
 | main-worker and WhatsApp | Not involved; their message formats (`[image received]`, `SYSTEM_EVENT {...}`) are written into the cases. |

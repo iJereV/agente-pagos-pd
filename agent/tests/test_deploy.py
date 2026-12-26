@@ -45,39 +45,6 @@ CONFIG = {"display_name": "shop-agent", "env_vars": {"MCP_SHOP_URL": "x"}}
 
 
 @pytest.mark.parametrize(
-    ("url", "expected"),
-    [
-        (
-            "https://mcp-shop-912729587478.us-central1.run.app/mcp",
-            "https://mcp-shop-912729587478.us-central1.mtls.run.app/mcp",
-        ),
-        (
-            "https://mcp-shop-912729587478.us-central1.mtls.run.app/mcp",
-            "https://mcp-shop-912729587478.us-central1.mtls.run.app/mcp",
-        ),
-    ],
-)
-def test_mtls_url_inserts_mtls_before_run_app(url: str, expected: str):
-    assert deploy_module.mtls_url(url) == expected
-
-
-@pytest.mark.parametrize(
-    "url",
-    [
-        "https://mcp-shop-vuxzqfw4ha-uc.a.run.app/mcp",  # hash URL: no mTLS form
-        "http://mcp-shop-912729587478.us-central1.run.app/mcp",
-        "https://mcp-shop-912729587478.us-central1.run.app:8443/mcp",
-        "https://mcp-shop.example.com/mcp",
-        "http://localhost:8083/mcp",
-        "not a url",
-    ],
-)
-def test_mtls_url_rejects_urls_without_an_mtls_form(url: str):
-    with pytest.raises(ValueError):
-        deploy_module.mtls_url(url)
-
-
-@pytest.mark.parametrize(
     ("identity_type", "expected"),
     [
         (IdentityType.AGENT_IDENTITY, True),
@@ -130,6 +97,41 @@ def test_without_a_resource_name_a_new_agent_identity_engine_is_created(resource
     ]
 
 
+GATEWAY = "projects/p/locations/us-central1/agentGateways/shop-egress"
+
+
+def test_gateway_config_attaches_the_engine_to_the_gateway():
+    assert deploy_module.gateway_config(GATEWAY) == {
+        "agent_gateway_config": {"agent_to_anywhere_config": {"agent_gateway": GATEWAY}}
+    }
+
+
+@pytest.mark.parametrize("resource_name", [CURRENT, None])
+def test_both_update_and_create_keep_the_gateway(resource_name):
+    config = {**CONFIG, **deploy_module.gateway_config(GATEWAY)}
+    client = _client({CURRENT: _engine(CURRENT, IdentityType.AGENT_IDENTITY)})
+
+    deploy_module.deploy(client, object(), config, resource_name)
+
+    [(_, call)] = client.agent_engines.calls
+    assert call["config"]["agent_gateway_config"] == {
+        "agent_to_anywhere_config": {"agent_gateway": GATEWAY}
+    }
+
+
+@pytest.mark.parametrize("value", [None, "", "  "])
+def test_main_requires_the_agent_gateway(monkeypatch, value):
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "p")
+    monkeypatch.setenv("MCP_SHOP_URL", "https://mcp-shop-1.us-central1.run.app/mcp")
+    if value is None:
+        monkeypatch.delenv("AGENT_GATEWAY", raising=False)
+    else:
+        monkeypatch.setenv("AGENT_GATEWAY", value)
+
+    with pytest.raises(SystemExit, match="AGENT_GATEWAY is required"):
+        deploy_module.main()
+
+
 def test_runtime_requirements_support_agent_identity():
     requirements = " ".join(deploy_module.REQUIREMENTS)
     assert "google-cloud-aiplatform[agent_engines,adk]>=2.11" in requirements
@@ -137,7 +139,7 @@ def test_runtime_requirements_support_agent_identity():
 
 
 def test_importing_deploy_does_not_import_the_agent():
-    """The agent reads MCP_SHOP_URL at import; deploy must set the mTLS URL first.
+    """The agent reads its environment at import; deploy must set the defaults first.
 
     Importing any shop_agent module runs the package __init__, which imports the
     agent, so deploy.py must not import from shop_agent at module level.

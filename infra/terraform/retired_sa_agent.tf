@@ -5,8 +5,9 @@
 # for_each instance, so those are first moved to a standalone address.
 #
 # The objects stay in GCP until they are deleted by hand: see "Agent Identity
-# cutover" in docs/ci-cd.md. run.invoker on mcp-shop needs no cleanup, the
-# authoritative binding in agent_identity.tf drops it.
+# cutover" in docs/ci-cd.md. sa-agent's run.invoker on mcp-shop needs no cleanup: the
+# authoritative binding that replaced it dropped it (since retired as well, see
+# retired_mcp_shop_invoker.tf).
 #
 # Safe to delete this file once every state that had sa-agent has been applied.
 
