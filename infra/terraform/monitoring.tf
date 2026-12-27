@@ -34,7 +34,11 @@ resource "google_monitoring_alert_policy" "agent_gateway_denials" {
     display_name = "Any request denied by the access policy"
 
     condition_threshold {
-      filter          = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.agent_gateway_denials.name}\""
+      # Monitoring requires a resource type; the metric keeps the gateway log's own.
+      filter = join(" AND ", [
+        "metric.type=\"logging.googleapis.com/user/${google_logging_metric.agent_gateway_denials.name}\"",
+        "resource.type=\"networkservices.googleapis.com/Gateway\"",
+      ])
       comparison      = "COMPARISON_GT"
       threshold_value = 0
       duration        = "0s"
