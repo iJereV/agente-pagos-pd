@@ -27,7 +27,7 @@ def all_cases():
 def test_every_documented_case_is_encoded_once():
     numbers = [int(re.match(r"case_(\d+)_", case.eval_id).group(1)) for case in all_cases()]
 
-    assert sorted(numbers) == list(range(1, 30))
+    assert sorted(numbers) == list(range(1, 31))
 
 
 @pytest.mark.parametrize("case", all_cases(), ids=lambda case: case.eval_id)

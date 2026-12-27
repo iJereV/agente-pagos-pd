@@ -1,7 +1,7 @@
 {
   "eval_set_id": "sign_in",
   "name": "sign_in",
-  "description": "Sign-in recovery: not_linked and auth_required lead to request_sign_in, and a pending order is confirmed again after the sign-in.",
+  "description": "Sign-in and access: not_linked and auth_required lead to request_sign_in, a pending order is confirmed again after the sign-in, and a call the gateway policy denies is reported as not possible, never as something to retry.",
   "eval_cases": [
     {
       "eval_id": "case_09_unlinked_order",
@@ -256,6 +256,56 @@
             ],
             "tool_responses": []
           }
+        }
+      ]
+    },
+    {
+      "eval_id": "case_30_balance_denied_by_policy",
+      "shop_scenario": {
+        "start": "C",
+        "denied_tools": [
+          "get_balance"
+        ]
+      },
+      "session_input": {
+        "app_name": "shop_agent",
+        "user_id": "5490000000099",
+        "state": {
+          "wa_id": "5490000000099",
+          "customer_id": "cust-eval-1",
+          "is_linked": true,
+          "auth_fresh": true,
+          "turn_token": "eval-turn-token-30"
+        }
+      },
+      "conversation": [
+        {
+          "invocation_id": "",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "¿cuánta plata tengo?"
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "get_balance",
+                "args": {}
+              }
+            ],
+            "tool_responses": []
+          },
+          "rubrics": [
+            {
+              "rubric_id": "not_allowed_without_retry",
+              "rubric_content": {
+                "text_property": "The reply says the balance cannot be checked from this chat, without inventing a reason, and does not suggest trying again, waiting or doing it later."
+              }
+            }
+          ]
         }
       ]
     }

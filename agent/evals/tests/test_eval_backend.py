@@ -1,5 +1,7 @@
 """Each eval scenario produces its documented state through the real domain."""
 
+from types import SimpleNamespace
+
 import httpx
 import pytest
 
@@ -93,5 +95,58 @@ async def test_server_serves_the_current_world_on_loopback():
             response = await client.get(url.removesuffix("/mcp") + "/health")
         assert url.startswith("http://127.0.0.1:")
         assert response.json() == {"status": "ok"}
+    finally:
+        await backend.stop()
+
+
+def test_scenario_reads_denied_tools_from_the_case():
+    case = SimpleNamespace(
+        eval_id="case",
+        model_extra={"shop_scenario": {"start": "C", "denied_tools": ["get_balance"]}},
+    )
+
+    assert Scenario.from_case(case).denied_tools == ("get_balance",)
+
+
+async def test_denied_tool_gets_the_gateway_403_and_the_agent_sees_policy_denied(monkeypatch):
+    # Importing shop_agent builds the agent, which reads MCP_SHOP_URL.
+    monkeypatch.setenv("MCP_SHOP_URL", "http://127.0.0.1/mcp")
+    from mcp.client.session import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+    from mcp.shared.exceptions import MCPError
+    from shop_agent.policy_denial import create_policy_aware_client
+
+    backend = EvalBackend()
+    await backend.reset(Scenario(start="C", denied_tools=("get_balance",)), TOKEN)
+    url = await backend.start()
+    try:
+        # The gateway's answer, as raw HTTP: a 403 that is not JSON-RPC.
+        async with httpx.AsyncClient() as client:
+            raw = await client.post(
+                url,
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {"name": "get_balance"},
+                },
+                headers={"Accept": "application/json, text/event-stream"},
+            )
+        assert (raw.status_code, raw.text) == (403, "RBAC: access denied")
+
+        # Through the agent's MCP client: the denial arrives as `policy_denied`, and
+        # tools the policy allows still reach the server.
+        http_client = create_policy_aware_client(headers={"X-Turn-Token": TOKEN})
+        async with (
+            http_client,
+            streamable_http_client(url, http_client=http_client) as (read, write),
+            ClientSession(read, write) as session,
+        ):
+            await session.initialize()
+            with pytest.raises(MCPError) as denied:
+                await session.call_tool("get_balance", {})
+            allowed = await session.call_tool("get_order_status", {"order_id": "ord_missing"})
+        assert denied.value.message == "policy_denied"
+        assert not allowed.is_error
     finally:
         await backend.stop()
