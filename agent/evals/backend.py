@@ -13,6 +13,7 @@ number of runs.
 
 import asyncio
 import contextlib
+import json
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, Literal
@@ -58,6 +59,8 @@ class Scenario:
     start: StartState
     receipt: ReceiptOutcome | None = None
     signs_in_after_first_call: bool = False
+    # Tools the Agent Gateway's access policy denies (see GatewayPolicy).
+    denied_tools: tuple[str, ...] = ()
 
     @classmethod
     def from_case(cls, eval_case: Any) -> "Scenario":
@@ -65,7 +68,7 @@ class Scenario:
         raw = (eval_case.model_extra or {}).get("shop_scenario")
         if not raw:
             raise ValueError(f"eval case {eval_case.eval_id} has no shop_scenario")
-        return cls(**raw)
+        return cls(**{**raw, "denied_tools": tuple(raw.get("denied_tools", ()))})
 
 
 class SignsInBetweenTurns:
@@ -153,22 +156,74 @@ class _CurrentShop:
         return getattr(self._backend.world.shop, name)
 
 
+def _called_tool(body: bytes) -> str | None:
+    """The tool a JSON-RPC `tools/call` request body names, else None."""
+    try:
+        message = json.loads(body)
+    except ValueError:
+        return None
+    if isinstance(message, dict) and message.get("method") == "tools/call":
+        return (message.get("params") or {}).get("name")
+    return None
+
+
+class GatewayPolicy:
+    """ASGI middleware that denies tool calls the way the Agent Gateway does.
+
+    In production a call the gateway's access policy denies gets HTTP 403 with a short
+    body that is not JSON-RPC, and never reaches mcp-shop. The eval has no gateway, so a
+    case lists the tools to deny (`denied_tools`) and this answers their `tools/call`
+    requests the same way; everything else goes to the MCP server unchanged.
+    """
+
+    def __init__(self, app: Any, backend: "EvalBackend") -> None:
+        self._app, self._backend = app, backend
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] != "http" or scope["method"] != "POST" or not self._backend.denied_tools:
+            await self._app(scope, receive, send)
+            return
+        messages, more = [], True
+        while more:
+            message = await receive()
+            messages.append(message)
+            more = message.get("more_body", False)
+        body = b"".join(m.get("body", b"") for m in messages)
+        if _called_tool(body) in self._backend.denied_tools:
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 403,
+                    "headers": [(b"content-type", b"text/plain")],
+                }
+            )
+            await send({"type": "http.response.body", "body": b"RBAC: access denied"})
+            return
+
+        async def replay() -> Any:
+            return messages.pop(0) if messages else await receive()
+
+        await self._app(scope, replay, send)
+
+
 class EvalBackend:
     """Runs the MCP server on 127.0.0.1 inside the runner's event loop."""
 
     def __init__(self, host: str = "127.0.0.1", port: int = 0) -> None:
         self._host, self._port = host, port
         self.world = World()
+        self.denied_tools: frozenset[str] = frozenset()
         self._server: uvicorn.Server | None = None
         self._task: asyncio.Task[None] | None = None
 
     async def reset(self, scenario: Scenario, turn_token: str) -> World:
         self.world = await build_world(scenario, turn_token)
+        self.denied_tools = frozenset(scenario.denied_tools)
         return self.world
 
     async def start(self) -> str:
         """Starts the server and returns its MCP URL."""
-        app = build_app(_CurrentShop(self))  # type: ignore[arg-type]
+        app = GatewayPolicy(build_app(_CurrentShop(self)), self)  # type: ignore[arg-type]
         config = uvicorn.Config(app, host=self._host, port=self._port, log_level="warning")
         self._server = uvicorn.Server(config)
         self._task = asyncio.create_task(self._server.serve())

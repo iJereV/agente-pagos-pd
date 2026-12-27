@@ -11,6 +11,11 @@ from google.adk.tools.mcp_tool.mcp_toolset import McpToolset
 from .instruction import shop_instruction
 from .mcp_headers import make_header_provider
 from .output_guard import strip_control_tokens
+from .policy_denial import (
+    create_policy_aware_client,
+    replace_policy_denial,
+    wrap_adk_mtls_transport,
+)
 from .tools import get_catalog, get_payment_details, request_sign_in
 
 AGENT_MODEL = os.environ.get("AGENT_MODEL", "gemini-3.8-flash")
@@ -40,10 +45,15 @@ model = build_model(AGENT_MODEL, AGENT_MODEL_LOCATION)
 
 # On Agent Runtime, MCP_SHOP_URL is mcp-shop's deterministic URL; the engine's Agent
 # Gateway routes the call and authorizes it (see mcp_headers).
+# On Agent Runtime ADK builds the MCP client itself (mTLS) and skips the factory below.
+wrap_adk_mtls_transport()
+
 shop_tools = McpToolset(
     connection_params=StreamableHTTPConnectionParams(
         url=MCP_SHOP_URL,
         timeout=MCP_TIMEOUT_SECONDS,
+        # Tells a gateway policy denial apart from a failing mcp-shop (policy_denial.py).
+        httpx_client_factory=create_policy_aware_client,
     ),
     tool_filter=["get_balance", "create_order", "verify_receipt", "get_order_status"],
     header_provider=make_header_provider(),
@@ -56,4 +66,5 @@ root_agent = Agent(
     instruction=shop_instruction,
     tools=[get_catalog, get_payment_details, request_sign_in, shop_tools],
     after_model_callback=strip_control_tokens,
+    after_tool_callback=replace_policy_denial,
 )

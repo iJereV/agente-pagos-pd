@@ -14,6 +14,8 @@ locals {
     "iamcredentials.googleapis.com",
     "iap.googleapis.com",
     "identitytoolkit.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
     "networksecurity.googleapis.com",
     "networkservices.googleapis.com",
     "pubsub.googleapis.com",

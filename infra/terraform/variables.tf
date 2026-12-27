@@ -58,6 +58,12 @@ variable "agent_gateway_enforcement_mode" {
   }
 }
 
+variable "alert_notification_channels" {
+  description = "Cloud Monitoring notification channel ids (projects/<P>/notificationChannels/<ID>) for the gateway denial alert. Empty: incidents only show in the console."
+  type        = list(string)
+  default     = []
+}
+
 # --- WhatsApp -----------------------------------------------------------------
 
 variable "wa_phone_number_id" {

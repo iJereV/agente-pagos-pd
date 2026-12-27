@@ -201,6 +201,18 @@ resource "google_project_iam_custom_role" "ci_infra_manager" {
     "iam.accesspolicies.update",
     "iam.policybindings.get",
     "iam.policybindings.list",
+    # Gateway denial alert (monitoring.tf): a log-based metric and an alert policy,
+    # never log entries or metric data.
+    "logging.logMetrics.create",
+    "logging.logMetrics.delete",
+    "logging.logMetrics.get",
+    "logging.logMetrics.list",
+    "logging.logMetrics.update",
+    "monitoring.alertPolicies.create",
+    "monitoring.alertPolicies.delete",
+    "monitoring.alertPolicies.get",
+    "monitoring.alertPolicies.list",
+    "monitoring.alertPolicies.update",
     # Identity Platform: configuration, never users. getSecret lets Terraform
     # refresh the Google provider config, whose client secret CI already holds.
     "firebaseauth.configs.create",

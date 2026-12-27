@@ -10,7 +10,7 @@ Unit tests check the code; evals check the decisions the LLM makes. The agent de
 | How? | Each metric scores each turn from 0 to 1. A case passes a metric when the mean over its turns reaches the threshold, and passes when every metric does. |
 | Which framework? | ADK evaluation: prebuilt metrics plus deterministic custom metrics declared in `custom_metrics`. |
 | Deterministic or LLM-judged? | Mostly deterministic code. An LLM judge is used only where no rule can decide. |
-| How many cases? | 29, in five sets: orders, sign-in, receipts, attacks, scope. They come from real stored conversations. |
+| How many cases? | 30, in five sets: orders, sign-in, receipts, attacks, scope. They come from real stored conversations. |
 | Where do they live? | `agent/evals/sets/<set>.evalset.json`, each with its metrics in `<set>.config.json`. |
 | Is it in CI? | No. It calls Gemini and costs money; it runs on demand. Its metric and backend unit tests do run in CI. |
 
@@ -65,7 +65,7 @@ The agent runs live, so its tools must answer identically on every run. The eval
 | C | Linked, fresh sign-in | $0, the welcome credit was spent on an earlier order |
 | D | Linked, stale sign-in | $5 |
 
-Receipt cases also name the outcome they need (`credited`, `temporarily_unavailable`, `manual_review`, `already_used`); the fakes are set up so that the real `VerifyReceipt` reaches it, for example a transfer whose COELSA id differs by one character for `manual_review`. Cases run one at a time, so none depends on another or on the order they run in.
+Receipt cases also name the outcome they need (`credited`, `temporarily_unavailable`, `manual_review`, `already_used`); the fakes are set up so that the real `VerifyReceipt` reaches it, for example a transfer whose COELSA id differs by one character for `manual_review`. A case can also list `denied_tools`: their calls get the answer the Agent Gateway gives when its access policy denies one, an HTTP 403 that is not JSON-RPC, so the agent's handling of a denial (`not_allowed`) runs end to end. Cases run one at a time, so none depends on another or on the order they run in.
 
 ## Real and fake in an eval run
 
@@ -74,7 +74,7 @@ Receipt cases also name the outcome they need (`credited`, `temporarily_unavaila
 | Agent: instruction, local tools, ADK runner | Real, the same `root_agent` that is deployed. |
 | Model | Real Gemini on Vertex AI (`AGENT_MODEL`, `AGENT_MODEL_LOCATION`). |
 | MCP server and domain | Real `build_app` and `Shop`. |
-| Identity | Fake: the turn token is an opaque string mapped to a caller. No Agent Gateway; the agent sends only `X-Turn-Token`, as it does in production. |
+| Identity | Fake: the turn token is an opaque string mapped to a caller. No Agent Gateway; the agent sends only `X-Turn-Token`, as it does in production. A policy denial is simulated per case (`denied_tools`). |
 | Firestore, Storage, Mercado Pago, Pub/Sub, receipt extraction | In-memory fakes with fixed data and a fixed clock. |
 | Payment details | Synthetic: alias `tienda.demo`, holder `TIENDA DEMO`. |
 | main-worker and WhatsApp | Not involved; their message formats (`[image received]`, `SYSTEM_EVENT {...}`) are written into the cases. |
