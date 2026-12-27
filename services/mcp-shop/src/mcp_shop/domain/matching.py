@@ -19,6 +19,8 @@ class ReviewReason(StrEnum):
     NEAR_COELSA_ID = "near_coelsa_id"
     MULTIPLE_CANDIDATES = "multiple_candidates"
     UNREADABLE_RECEIPT = "unreadable_receipt"
+    SUSPICIOUS_CONTENT = "suspicious_content"
+    """Flagged by receipt screening (e.g. a prompt injection); never extracted."""
 
 
 @dataclass(frozen=True)

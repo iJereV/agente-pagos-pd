@@ -201,8 +201,9 @@ resource "google_project_iam_custom_role" "ci_infra_manager" {
     "iam.accesspolicies.update",
     "iam.policybindings.get",
     "iam.policybindings.list",
-    # Model Armor template the ingress gateway screens with (model_armor.tf). The
-    # gateway, extension and policy permissions above cover its other resources.
+    # Model Armor templates: the ingress gateway's and mcp-shop's receipt screening
+    # (model_armor.tf). The gateway, extension and policy permissions above cover the
+    # gateway's other resources.
     "modelarmor.templates.create",
     "modelarmor.templates.delete",
     "modelarmor.templates.get",

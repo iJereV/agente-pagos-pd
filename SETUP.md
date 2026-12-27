@@ -283,6 +283,7 @@ From [docs/contracts.md](docs/contracts.md). On Cloud Run, Terraform sets all of
 | `ORDER_CREATED_TOPIC` | mcp-shop | | `order-created` |
 | `EXTRACTION_MODEL` | mcp-shop | | `gemini-3.8-flash`; a `publisher/model` id selects a Vertex AI open model (MaaS) instead |
 | `EXTRACTION_MODEL_LOCATION` | mcp-shop | | `global` (where the extraction model is served) |
+| `RECEIPT_SCREENING_TEMPLATE` | mcp-shop | | set by Terraform to the `shop-receipts` Model Armor template in `us`; empty (off) locally |
 | `WELCOME_CREDIT_CENTS` | mcp-shop | | `1000` |
 | `MATCH_WINDOW_MINUTES` | mcp-shop | | `120` |
 | `SIMULATED_TRANSFERS_PATH` | mcp-shop | | optional fixture for `TRANSFER_VERIFIER=simulated` |

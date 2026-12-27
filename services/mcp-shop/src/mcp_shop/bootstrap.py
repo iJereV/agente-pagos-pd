@@ -1,6 +1,7 @@
 """Composition root: picks the adapters for each port from the settings."""
 
 import asyncio
+import logging
 
 import google.auth
 import google.auth.transport.requests
@@ -14,6 +15,7 @@ from mcp_shop.adapters.firestore_repository import FirestoreShopRepository
 from mcp_shop.adapters.gcs_receipts import GcsReceiptStore
 from mcp_shop.adapters.gemini_extractor import GeminiReceiptExtractor
 from mcp_shop.adapters.mercadopago import MercadoPagoTransferVerifier
+from mcp_shop.adapters.model_armor_screener import ModelArmorReceiptScreener, NoReceiptScreening
 from mcp_shop.adapters.pubsub_publisher import shared_event_publisher
 from mcp_shop.adapters.simulated import SimulatedTransferVerifier
 from mcp_shop.adapters.turn_token import shared_turn_token_verifier
@@ -28,7 +30,7 @@ from mcp_shop.application.order_events import OrderEvents
 from mcp_shop.application.shop import Shop
 from mcp_shop.application.verify_receipt import VerifyReceipt
 from mcp_shop.config import Settings
-from mcp_shop.ports.receipts import ReceiptExtractor
+from mcp_shop.ports.receipts import ReceiptExtractor, ReceiptScreener
 from mcp_shop.ports.transfers import TransferVerifier
 
 MP_TIMEOUT_SECONDS = 10.0
@@ -37,7 +39,13 @@ EXTRACTION_TIMEOUT_SECONDS = 60.0
 # retried. The attempts plus their backoff stay under mcp-shop's 120 s request timeout.
 GEMINI_ATTEMPT_TIMEOUT_SECONDS = 30.0
 GEMINI_ATTEMPTS = 3
+# Model Armor answers in about 2 s. Each attempt is cut at this timeout; the adapter
+# retries once. Worst case of verify_receipt: screening (2 x 6 s + 0.5 s) + Gemini
+# (3 x 30 s + 3 s backoff) + Mercado Pago (10 s) = 115.5 s, under the 120 s timeout.
+SCREENING_ATTEMPT_TIMEOUT_SECONDS = 6.0
 CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
+
+logger = logging.getLogger(__name__)
 
 
 def build_shop(settings: Settings) -> Shop:
@@ -53,12 +61,25 @@ def build_shop(settings: Settings) -> Shop:
             receipts=GcsReceiptStore(
                 storage.Client(project=settings.project), settings.media_bucket
             ),
+            screener=build_screener(settings),
             extractor=build_extractor(settings),
             transfers=_transfer_verifier(settings),
             match_window=settings.match_window,
             welcome_credit_cents=settings.welcome_credit_cents,
         ),
         order_status=GetOrderStatus(repository),
+    )
+
+
+def build_screener(settings: Settings) -> ReceiptScreener:
+    """Model Armor screens every receipt before extraction, unless no template is set."""
+    if not settings.receipt_screening_template:
+        logger.warning("receipt screening is off: RECEIPT_SCREENING_TEMPLATE is not set")
+        return NoReceiptScreening()
+    return ModelArmorReceiptScreener(
+        httpx.AsyncClient(timeout=SCREENING_ATTEMPT_TIMEOUT_SECONDS),
+        settings.receipt_screening_template,
+        google_access_token,
     )
 
 

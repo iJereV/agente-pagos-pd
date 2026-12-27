@@ -22,6 +22,8 @@ class Settings:
     order_created_topic: str
     extraction_model: str
     extraction_model_location: str
+    receipt_screening_template: str
+    """Model Armor template that screens receipts; empty turns screening off."""
     welcome_credit_cents: int
     match_window: timedelta
     port: int
@@ -46,6 +48,9 @@ class Settings:
             # model on Vertex AI (Model-as-a-Service).
             extraction_model=os.environ.get("EXTRACTION_MODEL", "gemini-3.8-flash"),
             extraction_model_location=os.environ.get("EXTRACTION_MODEL_LOCATION", "global"),
+            # projects/<project>/locations/us/templates/<id>: image screening is only
+            # served by the "us" multi-region.
+            receipt_screening_template=os.environ.get("RECEIPT_SCREENING_TEMPLATE", "").strip(),
             welcome_credit_cents=_non_negative(
                 "WELCOME_CREDIT_CENTS", os.environ.get("WELCOME_CREDIT_CENTS", "1000")
             ),

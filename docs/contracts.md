@@ -203,7 +203,7 @@ Local agent tools (not in mcp-shop): `get_catalog()`, `request_sign_in()`.
 
 A missing, expired or forged `X-Turn-Token` is an MCP tool error (`isError`), not an outcome: it means the caller is broken, not the customer.
 
-Manual review reasons: `amount_mismatch`, `near_coelsa_id`, `coelsa_mismatch`, `multiple_candidates`, `unreadable_receipt`. Document id: first 32 hex chars of `sha256(receipt_ref)`.
+Manual review reasons: `amount_mismatch`, `near_coelsa_id`, `coelsa_mismatch`, `multiple_candidates`, `unreadable_receipt`, `suspicious_content` (flagged by Model Armor receipt screening before extraction; `extracted` and `candidates` are empty). Document id: first 32 hex chars of `sha256(receipt_ref)`.
 
 Matching: an exact COELSA id + amount match wins. When the receipt shows a COELSA id that no candidate has, the amount + CUIT + window fallback is not used: same-amount candidates → `manual_review` (`coelsa_mismatch`), none → `not_found_yet`. The fallback applies only to receipts without a COELSA id.
 
@@ -286,6 +286,7 @@ Secrets come from Secret Manager, mounted as env vars by Cloud Run.
 | `ORDER_CREATED_TOPIC` | mcp-shop | | |
 | `EXTRACTION_MODEL` | mcp-shop | | default `gemini-3.8-flash` (Gemini on Vertex AI); a `publisher/model` id selects a Vertex AI open model (MaaS) on the OpenAI-compatible endpoint |
 | `EXTRACTION_MODEL_LOCATION` | mcp-shop | | default `global` (where the extraction model is served) |
+| `RECEIPT_SCREENING_TEMPLATE` | mcp-shop | | Model Armor template that screens receipt images before extraction, `projects/<project>/locations/us/templates/shop-receipts`; empty turns screening off |
 | `WELCOME_CREDIT_CENTS` | mcp-shop | | default `1000`; one-time welcome credit per customer |
 | `MATCH_WINDOW_MINUTES` | mcp-shop | | default `120` |
 | `SIMULATED_TRANSFERS_PATH` | mcp-shop | | optional fixture for `TRANSFER_VERIFIER=simulated` |
