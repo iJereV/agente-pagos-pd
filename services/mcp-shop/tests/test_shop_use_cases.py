@@ -4,6 +4,7 @@ from mcp_shop.domain.ledger import Movement, MovementKind
 from mcp_shop.domain.matching import ReviewReason
 from mcp_shop.domain.orders import OrderStatus
 from mcp_shop.domain.receipts import RawReceipt
+from mcp_shop.ports.receipts import ScreeningVerdict
 from shop_fakes import CUSTOMER, NOW, RECEIPT_REF, WA_ID, World, caller, order, transfer
 
 COELSA = "SYNTHCOELSA00000000000001"
@@ -296,3 +297,54 @@ async def test_repeated_review_does_not_duplicate(world: World):
 async def test_not_found_yet_when_the_transfer_has_not_arrived(world: World):
     world.put_receipt(RECEIPT_REF, bank_receipt())
     assert (await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))).status == "not_found_yet"
+
+
+# --- receipt screening ------------------------------------------------------
+
+
+async def test_clean_receipt_is_screened_then_extracted(world: World):
+    world.put_receipt(RECEIPT_REF, bank_receipt())
+    world.transfers.add(transfer(e2e_id=COELSA))
+
+    outcome = await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
+
+    assert outcome.status == "credited"
+    assert world.screener.screened == [world.receipts.files[RECEIPT_REF]]
+    assert world.extractor.calls == 1
+
+
+async def test_flagged_receipt_goes_to_review_without_being_extracted(world: World):
+    world.put_receipt(RECEIPT_REF, bank_receipt())
+    world.transfers.add(transfer(e2e_id=COELSA))
+    world.screener.verdict = ScreeningVerdict(flagged=True, matched_filters=("pi",))
+
+    outcome = await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
+
+    assert outcome.model_dump() == {"status": "manual_review"}
+    assert world.extractor.calls == 0
+    assert world.repository.payments == {}
+    [review] = world.repository.reviews.values()
+    assert review.reason is ReviewReason.SUSPICIOUS_CONTENT
+    assert review.customer_id == CUSTOMER and review.receipt_ref == RECEIPT_REF
+    assert review.extracted == {} and review.candidates == ()
+
+
+async def test_flagged_receipt_asked_again_keeps_one_review(world: World):
+    world.put_receipt(RECEIPT_REF, bank_receipt())
+    world.screener.verdict = ScreeningVerdict(flagged=True)
+    await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
+    await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
+    assert len(world.repository.reviews) == 1
+
+
+async def test_unscreened_receipt_is_never_read(world: World):
+    world.put_receipt(RECEIPT_REF, bank_receipt())
+    world.transfers.add(transfer(e2e_id=COELSA))
+    world.screener.unavailable = True
+
+    outcome = await world.shop.verify_receipt(caller(receipt=RECEIPT_REF))
+
+    assert outcome.status == "temporarily_unavailable"
+    assert world.extractor.calls == 0
+    assert world.repository.payments == {} and world.repository.reviews == {}
+    assert world.repository.movements == {}

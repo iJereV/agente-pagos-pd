@@ -20,6 +20,7 @@ from mcp_shop.testing.fakes import (
     FakeExtractor,
     FakePublisher,
     FakeReceiptStore,
+    FakeScreener,
     FakeTokens,
     InMemoryShopRepository,
 )
@@ -41,6 +42,7 @@ class World:
         self.repository = InMemoryShopRepository()
         self.tokens = FakeTokens()
         self.receipts = FakeReceiptStore()
+        self.screener = FakeScreener()
         self.extractor = FakeExtractor()
         self.publisher = FakePublisher()
         self.transfers = SimulatedTransferVerifier()
@@ -63,6 +65,7 @@ class World:
             receipts=VerifyReceipt(
                 repository=self.repository,
                 receipts=self.receipts,
+                screener=self.screener,
                 extractor=self.extractor,
                 transfers=self.transfers,
                 match_window=MATCH_WINDOW,

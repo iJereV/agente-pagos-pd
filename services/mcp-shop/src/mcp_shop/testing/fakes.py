@@ -7,7 +7,14 @@ from mcp_shop.domain.ledger import Ledger, Movement, PlacedOrder, welcome_moveme
 from mcp_shop.domain.orders import Order
 from mcp_shop.domain.payments import ManualReview, PaymentAlreadyRecorded, RecordedPayment
 from mcp_shop.domain.receipts import RawReceipt
-from mcp_shop.ports.receipts import ExtractionUnavailable, ReceiptFile, ReceiptNotFound
+from mcp_shop.ports.receipts import (
+    CLEAN,
+    ExtractionUnavailable,
+    ReceiptFile,
+    ReceiptNotFound,
+    ScreeningUnavailable,
+    ScreeningVerdict,
+)
 from mcp_shop.ports.tokens import InvalidTurnToken
 
 
@@ -114,14 +121,31 @@ class FakeReceiptStore:
         return self.files[receipt_ref]
 
 
+class FakeScreener:
+    """Passes every image unless `verdict` is changed or `unavailable` is set."""
+
+    def __init__(self) -> None:
+        self.verdict: ScreeningVerdict = CLEAN
+        self.unavailable = False
+        self.screened: list[ReceiptFile] = []
+
+    async def screen(self, receipt: ReceiptFile) -> ScreeningVerdict:
+        self.screened.append(receipt)
+        if self.unavailable:
+            raise ScreeningUnavailable("test")
+        return self.verdict
+
+
 class FakeExtractor:
     """Returns `result` for any image, or fails as unavailable when `unavailable` is set."""
 
     def __init__(self) -> None:
         self.result = RawReceipt(is_receipt=False)
         self.unavailable = False
+        self.calls = 0
 
     async def extract(self, receipt: ReceiptFile) -> RawReceipt:
+        self.calls += 1
         if self.unavailable:
             raise ExtractionUnavailable("test")
         return self.result

@@ -89,6 +89,21 @@ else
   echo "${CI_DEPLOYER} does not exist yet: run this script again after the first apply"
 fi
 
+# mcp-shop screens every receipt image with Model Armor before Gemini reads it
+# (infra/terraform/model_armor.tf, template shop-receipts). Same projectIamAdmin limit as
+# above, so an owner grants it. sa-mcp-shop is created by the first apply
+# (service_accounts.tf): on a new project, run this script again after that apply.
+step "mcp-shop: Model Armor user"
+MCP_SHOP="sa-mcp-shop@${PROJECT_ID}.iam.gserviceaccount.com"
+if gcloud iam service-accounts describe "$MCP_SHOP" --project "$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:${MCP_SHOP}" --role=roles/modelarmor.user \
+    --condition=None >/dev/null
+  echo "${MCP_SHOP}: modelarmor.user"
+else
+  echo "${MCP_SHOP} does not exist yet: run this script again after the first apply"
+fi
+
 step "Terraform state bucket gs://${STATE_BUCKET}"
 if gcloud storage buckets describe "gs://${STATE_BUCKET}" --project "$PROJECT_ID" >/dev/null 2>&1; then
   echo "already exists"

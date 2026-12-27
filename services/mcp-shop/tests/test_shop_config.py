@@ -41,3 +41,20 @@ def test_negative_welcome_credit_is_refused(monkeypatch):
 
     with pytest.raises(ValueError, match="WELCOME_CREDIT_CENTS"):
         Settings.from_env()
+
+
+def test_receipt_screening_is_off_without_a_template(monkeypatch):
+    for name, value in REQUIRED.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("RECEIPT_SCREENING_TEMPLATE", raising=False)
+
+    assert Settings.from_env().receipt_screening_template == ""
+
+
+def test_receipt_screening_template_is_read(monkeypatch):
+    for name, value in REQUIRED.items():
+        monkeypatch.setenv(name, value)
+    template = "projects/test-project/locations/us/templates/shop-receipts"
+    monkeypatch.setenv("RECEIPT_SCREENING_TEMPLATE", f" {template} ")
+
+    assert Settings.from_env().receipt_screening_template == template

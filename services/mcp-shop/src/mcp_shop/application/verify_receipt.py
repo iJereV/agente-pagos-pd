@@ -11,14 +11,23 @@ from mcp_shop.application.ids import utc_now
 from mcp_shop.application.outcomes import Credited, Rejected
 from mcp_shop.domain.identity import Caller
 from mcp_shop.domain.ledger import Ledger
-from mcp_shop.domain.matching import Matched, NeedsReview, NotFound, match_receipt
+from mcp_shop.domain.matching import (
+    Matched,
+    NeedsReview,
+    NotFound,
+    ReviewReason,
+    match_receipt,
+)
 from mcp_shop.domain.payments import ManualReview, PaymentAlreadyRecorded, RecordedPayment
-from mcp_shop.domain.receipts import RawReceipt, parse_receipt
+from mcp_shop.domain.receipts import parse_receipt
+from mcp_shop.domain.transfers import IncomingTransfer
 from mcp_shop.ports.receipts import (
     ExtractionUnavailable,
     ReceiptExtractor,
     ReceiptNotFound,
+    ReceiptScreener,
     ReceiptStore,
+    ScreeningUnavailable,
 )
 from mcp_shop.ports.repository import ShopRepository
 from mcp_shop.ports.transfers import TransferVerifier
@@ -34,6 +43,7 @@ SEARCH_LOOKBACK = timedelta(days=2)
 class VerifyReceipt:
     repository: ShopRepository
     receipts: ReceiptStore
+    screener: ReceiptScreener
     extractor: ReceiptExtractor
     transfers: TransferVerifier
     match_window: timedelta
@@ -52,6 +62,27 @@ class VerifyReceipt:
         except ReceiptNotFound:
             return Rejected(status="no_receipt")
 
+        # Screened before the extractor reads it: text written in the image must not
+        # steer the model. An unscreened image is never read (fail closed).
+        try:
+            verdict = await self.screener.screen(receipt_file)
+        except ScreeningUnavailable:
+            logger.warning("receipt screening unavailable", exc_info=True)
+            return Rejected(status="temporarily_unavailable")
+        if verdict.flagged:
+            # The customer gets the usual manual_review outcome; the sender is not told.
+            logger.warning(
+                "receipt flagged by screening",
+                extra={
+                    "review_id": review_id(receipt_ref),
+                    "matched_filters": list(verdict.matched_filters),
+                },
+            )
+            await self._send_to_review(
+                customer_id, receipt_ref, ReviewReason.SUSPICIOUS_CONTENT, {}, (), self.clock()
+            )
+            return Rejected(status="manual_review")
+
         try:
             raw = await self.extractor.extract(receipt_file)
         except ExtractionUnavailable:
@@ -69,7 +100,9 @@ class VerifyReceipt:
             case Matched() as matched:
                 return await self._record(customer_id, receipt_ref, matched, now)
             case NeedsReview() as review:
-                await self._send_to_review(customer_id, receipt_ref, raw, review, now)
+                await self._send_to_review(
+                    customer_id, receipt_ref, review.reason, asdict(raw), review.candidates, now
+                )
                 return Rejected(status="manual_review")
             case NotFound():
                 return Rejected(status="not_found_yet")
@@ -110,19 +143,24 @@ class VerifyReceipt:
         self,
         customer_id: str,
         receipt_ref: str,
-        raw: RawReceipt,
-        review: NeedsReview,
+        reason: ReviewReason,
+        extracted: dict[str, object],
+        candidates: tuple[IncomingTransfer, ...],
         now: datetime,
     ) -> None:
         await self.repository.save_manual_review(
             ManualReview(
-                # One review per receipt: asking again does not pile up duplicates.
-                review_id=hashlib.sha256(receipt_ref.encode()).hexdigest()[:32],
+                review_id=review_id(receipt_ref),
                 customer_id=customer_id,
                 receipt_ref=receipt_ref,
-                reason=review.reason,
-                extracted=asdict(raw),
-                candidates=review.candidates,
+                reason=reason,
+                extracted=extracted,
+                candidates=candidates,
                 created_at=now,
             )
         )
+
+
+def review_id(receipt_ref: str) -> str:
+    """One review per receipt: asking again does not pile up duplicates."""
+    return hashlib.sha256(receipt_ref.encode()).hexdigest()[:32]

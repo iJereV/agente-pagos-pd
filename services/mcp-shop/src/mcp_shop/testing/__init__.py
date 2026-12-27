@@ -7,6 +7,7 @@ from mcp_shop.testing.fakes import (
     FakeExtractor,
     FakePublisher,
     FakeReceiptStore,
+    FakeScreener,
     FakeTokens,
     InMemoryShopRepository,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "FakeExtractor",
     "FakePublisher",
     "FakeReceiptStore",
+    "FakeScreener",
     "FakeTokens",
     "InMemoryShopRepository",
     "World",

@@ -76,6 +76,8 @@ locals {
         EXTRACTION_MODEL_LOCATION = var.extraction_model_location
         WELCOME_CREDIT_CENTS      = tostring(var.welcome_credit_cents)
         MATCH_WINDOW_MINUTES      = tostring(var.match_window_minutes)
+        # Full name with the project id; see model_armor.tf.
+        RECEIPT_SCREENING_TEMPLATE = "projects/${var.project_id}/locations/${local.receipt_screening_location}/templates/${google_model_armor_template.shop_receipts.template_id}"
       }
       secrets = ["mp-access-token"]
     }

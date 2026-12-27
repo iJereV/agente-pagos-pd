@@ -43,7 +43,7 @@ token. A missing or invalid token is a tool error, not a closed outcome.
 |---|---|---|---|
 | `get_balance` | none | linked + fresh sign-in | `ok`, `auth_required`, `not_linked` |
 | `create_order` | `items: [{animal, qty}]` | linked + fresh sign-in | `created`, `insufficient_balance`, `invalid_items`, `auth_required`, `not_linked` |
-| `verify_receipt` | none | linked | `credited`, `already_used`, `not_found_yet`, `manual_review`, `not_a_receipt`, `no_receipt`, `not_linked` |
+| `verify_receipt` | none | linked | `credited`, `already_used`, `not_found_yet`, `manual_review`, `not_a_receipt`, `no_receipt`, `temporarily_unavailable`, `not_linked` |
 | `get_order_status` | `order_id` | linked | `ok`, `not_found`, `not_linked` |
 
 Response shapes are defined in [`docs/contracts.md`](../../docs/contracts.md). Money is always
@@ -76,6 +76,13 @@ use. They are not a security boundary: every rule is still enforced by the shop.
   never goes negative and new orders are always `paid`.
 - **Payments:** a verified transfer adds its amount to the balance. There is no debt and no
   allocation to orders.
+- **Screening:** before the vision model reads a receipt, Model Armor screens the image
+  (template `RECEIPT_SCREENING_TEMPLATE`, prompt injection and malicious URL filters), so
+  instructions written in a receipt cannot steer the extractor. A flagged receipt is never
+  extracted: it goes to manual review (`suspicious_content`) and the customer gets the usual
+  `manual_review`. If the image cannot be screened (Model Armor down, timeout, the prompt
+  injection filter did not run), the outcome is `temporarily_unavailable` and nothing is
+  recorded. Without a template (local runs, tests, evals) screening is off.
 - **Receipts:** the vision model (Gemini 3.8 Flash on Vertex AI by default) only copies fields as printed (`amount_text`, `datetime_local_text`, ...).
   Code parses the Argentine amount (`$ 2.166,35` → `216635`) and converts the local time
   (America/Argentina/Buenos_Aires) to UTC.
@@ -113,6 +120,7 @@ use. They are not a security boundary: every rule is still enforced by the shop.
 | `ORDER_CREATED_TOPIC` | | required |
 | `EXTRACTION_MODEL` | `gemini-3.8-flash` | a bare id is Gemini; `publisher/model` selects an open model (MaaS) on Vertex AI's OpenAI-compatible endpoint (enable it once in Model Garden) |
 | `EXTRACTION_MODEL_LOCATION` | `global` | Vertex AI location of the extraction model |
+| `RECEIPT_SCREENING_TEMPLATE` | empty (off) | Model Armor template that screens receipt images, `projects/<project>/locations/us/templates/shop-receipts`; image screening is served only in the `us`/`eu` multi-regions |
 | `WELCOME_CREDIT_CENTS` | `1000` | one-time welcome credit per customer; `0` disables it |
 | `MATCH_WINDOW_MINUTES` | `120` | |
 | `PORT` | `8080` | |
