@@ -211,6 +211,18 @@ The Deploy run applies Terraform before it redeploys the agent. Between the two,
 
 There is no rollback by reverting the commit: the plan would delete the gateway and its network, which the no-delete guard refuses. A broken agent is fixed forward; going back to the mTLS model would be a deliberate change run by hand.
 
+## Model Armor on the agent's ingress
+
+Every query to the agent's engine also goes through an ingress Agent Gateway, `shop-ingress` (`infra/terraform/model_armor.tf`), which screens it with Model Armor before the agent sees it:
+
+- **What is screened:** every `streamQuery` call, that is each customer turn and each system event main-worker sends, and the agent's reply to it. Images and receipts (Gemini extraction in mcp-shop) and the sessions API (state updates) do not go through it.
+- **Filters** (template `shop-ingress`): responsible AI (hate speech, harassment, dangerous, sexually explicit) and prompt injection / jailbreak at `MEDIUM_AND_ABOVE`, plus malicious URLs, with multi-language detection on.
+- **Blocking from day one:** the template's enforcement is `INSPECT_AND_BLOCK` and the authorization extension fails closed (`fail_open = false`, 1 s timeout). There was no inspect-only phase. A blocked query never reaches the agent.
+- **What the customer sees:** the engine answers 403 `PERMISSION_DENIED` ("Model Armor: Prompt violates content security configurations"). main-worker maps it to `TurnBlocked` and replies with a fixed text, "No puedo procesar ese mensaje. ¿Te puedo ayudar con algo de la tienda?", instead of the generic fallback; a blocked system event sends nothing, a blocked order-ready caption falls back to the fixed caption. main-worker logs the block at `WARNING` without the message. Any other 403 keeps the generic fallback.
+- **Where findings are logged:** Cloud Logging, log `modelarmor.googleapis.com/sanitize_operations`. Sanitize operations are logged with the full prompt and response text (`log_sanitize_operations = true`, on purpose, for testing), so **these logs contain customer messages**; restrict who can read them and turn the setting off when testing is over.
+- **IAM:** Model Armor calls out as the Reasoning Engine service agent (`service-<PROJECT_NUMBER>@gcp-sa-aiplatform-re.iam.gserviceaccount.com`), which needs `roles/modelarmor.calloutUser` and `roles/modelarmor.user`. CI's `projectIamAdmin` condition does not cover them, so the "Reasoning Engine service agent: Model Armor" step of `infra/bootstrap/bootstrap.sh` grants them (already done in `agente-pagos-pd`).
+- **Rollout:** the Deploy run creates the template, the gateway, its authorization extension and policy, then updates the engine in place with both gateways (`AGENT_INGRESS_GATEWAY`). As with the egress gateway, the first run may fail on IAM propagation; rerun it after a couple of minutes.
+
 ## Incident: agent segfault after the first CI deploy
 
 **Impact.** After the first deploys from GitHub Actions, every chat turn returned the fallback reply. The agent crashed with `Fatal Python error: Segmentation fault` on its first MCP tool call.

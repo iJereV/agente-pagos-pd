@@ -53,6 +53,26 @@ for role in roles/agentgateway.serviceAgent roles/compute.networkViewer roles/dn
 done
 echo "${GATEWAY_AGENT}: agentgateway.serviceAgent, compute.networkViewer, dns.reader"
 
+# Model Armor screens every query to the agent at the ingress Agent Gateway
+# (infra/terraform/model_armor.tf), calling out as the Reasoning Engine service agent.
+# Same projectIamAdmin limit as above, so an owner grants it. The service agent is
+# created with the project's first Agent Runtime engine: on a new project, run this
+# script again after the first agent deploy.
+step "Reasoning Engine service agent: Model Armor"
+RE_AGENT="service-${PROJECT_NUMBER}@gcp-sa-aiplatform-re.iam.gserviceaccount.com"
+re_roles_granted=true
+for role in roles/modelarmor.calloutUser roles/modelarmor.user; do
+  if ! gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member="serviceAccount:${RE_AGENT}" --role="$role" --condition=None >/dev/null 2>&1; then
+    re_roles_granted=false
+  fi
+done
+if [ "$re_roles_granted" = true ]; then
+  echo "${RE_AGENT}: modelarmor.calloutUser, modelarmor.user"
+else
+  echo "${RE_AGENT} could not be granted (it exists only after the first agent deploy): run this script again after it"
+fi
+
 # Creating the gateway needs compute.networkAttachments.use on the egress network
 # attachment, and Google only honours it through roles/compute.networkAdmin: the same
 # permission in CI's custom role is rejected. Same projectIamAdmin limit as above, so

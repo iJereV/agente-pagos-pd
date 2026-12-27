@@ -15,6 +15,7 @@ locals {
     "iap.googleapis.com",
     "identitytoolkit.googleapis.com",
     "logging.googleapis.com",
+    "modelarmor.googleapis.com",
     "monitoring.googleapis.com",
     "networksecurity.googleapis.com",
     "networkservices.googleapis.com",

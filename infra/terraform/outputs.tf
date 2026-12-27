@@ -18,6 +18,11 @@ output "agent_gateway" {
   value       = google_network_services_agent_gateway.shop_egress.id
 }
 
+output "agent_ingress_gateway" {
+  description = "Agent Gateway in front of the agent's engine, screening with Model Armor (AGENT_INGRESS_GATEWAY for agent/deploy.py)."
+  value       = google_network_services_agent_gateway.shop_ingress.id
+}
+
 output "agent_principal" {
   description = "IAM principal of the agent's Agent Identity (empty until agent_resource_name is set)."
   value       = var.agent_resource_name == "" ? "" : local.agent_principal

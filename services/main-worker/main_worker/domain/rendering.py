@@ -12,6 +12,8 @@ SIGN_IN_PLACEHOLDER = "{{SIGN_IN_LINK}}"
 
 # Fixed customer-facing texts used when the agent turn fails or writes nothing.
 TURN_FALLBACK_REPLY = "Perdón, tuve un problema para responderte. Probá de nuevo en un ratito."
+# When Model Armor blocks the turn: neutral, and it does not say why.
+TURN_BLOCKED_REPLY = "No puedo procesar ese mensaje. ¿Te puedo ayudar con algo de la tienda?"
 ORDER_READY_FALLBACK_CAPTION = "¡Listo! Acá tenés tus imágenes."
 
 # The sign-in link goes out as a WhatsApp call-to-action button (label <= 20 chars).

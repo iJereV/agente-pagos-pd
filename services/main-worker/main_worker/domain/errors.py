@@ -16,3 +16,7 @@ class TransientError(Exception):
 
 class SessionNotFound(Exception):
     """The agent session referenced by the pointer no longer exists."""
+
+
+class TurnBlocked(Exception):
+    """A content screen in front of the agent (Model Armor) rejected the turn."""

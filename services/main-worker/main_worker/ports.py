@@ -73,4 +73,7 @@ class AgentRuntime(Protocol):
     async def get_state(self, user_id: str, session_id: str) -> dict[str, Any]: ...
 
     async def run_turn(self, user_id: str, session_id: str, message: str) -> str:
-        """Run one turn and return the agent's final plain-text reply."""
+        """Run one turn and return the agent's final plain-text reply.
+
+        Raises ``TurnBlocked`` when a content screen in front of the agent rejects it.
+        """
