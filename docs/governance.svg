@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 910" width="1000" height="910" role="img" aria-label="Governance around the shop agent. Ingress: main-worker signs a turn token and sends each customer turn to the ingress Agent Gateway shop-ingress (Client-to-Agent), which screens the turn and the agent's reply with the Model Armor template shop-ingress (prompt injection and jailbreak, harmful content, malicious URLs) and blocks on a match; a blocked turn returns 403 and main-worker sends a fixed reply. The shop agent on Agent Runtime runs as its own Agent Identity, with no service account and no key, and forwards the turn token. Egress: every outbound call of the agent goes through the egress Agent Gateway shop-egress (Agent-to-Anywhere). IAP checks each call against an enforced IAM access policy with CEL rules: deny MCP prompts and resources, deny destructive tools except create_order, allow the mcp-shop tools from its tool spec, allow only the Google APIs the runtime needs. A denial returns 403, the agent answers not_allowed, and a log-based alert fires on every denial. The gateway resolves destinations in Agent Registry, where mcp-shop is registered as an MCP server with a tool spec and readOnly and destructive hints that the policy uses. Allowed calls enter the VPC agent-egress through a Private Service Connect network attachment, private DNS and a Google APIs endpoint, and reach mcp-shop, which accepts internal traffic only and verifies the turn token as the customer identity. mcp-shop screens each receipt image with the Model Armor template shop-receipts in the us multi-region before Gemini reads it; a flagged receipt goes to manual review.">
+  <title>agente-pagos-pd governance around the agent</title>
+  <style>
+    svg { color: #1b2420; }
+    .bg { fill: #ffffff; }
+    .n-ours rect { fill: #dcefe9; stroke: #0f6e5c; stroke-width: 2; }
+    .n-managed rect { fill: #eef1f6; stroke: #8a97ad; stroke-width: 1.5; }
+    .n-gov rect { fill: #f1ecf8; stroke: #6a4c9c; stroke-width: 2; }
+    .n-note rect { fill: none; stroke: #8a97ad; stroke-width: 1; stroke-dasharray: 3 3; }
+    .n-title { font-family: "Space Grotesk", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; fill: #1b2420; }
+    .n-sub { font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; font-size: 12.5px; fill: #5b6862; }
+    .divider { stroke: #6a4c9c; stroke-width: 1; }
+    .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+    .edge.ref { stroke-dasharray: 5 4; }
+    .e-label { font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; font-size: 12.5px; fill: #1b2420; paint-order: stroke; stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; }
+    .legend-text { font-family: "Inter", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; font-size: 13px; fill: #5b6862; }
+    .note-title { font-family: "Inter", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; fill: #1b2420; }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #e4ebe7; }
+      .bg { fill: #1a211e; }
+      .n-ours rect { fill: #173a32; stroke: #4cc3a7; }
+      .n-managed rect { fill: #1d2330; stroke: #7d8aa3; }
+      .n-gov rect { fill: #2a2337; stroke: #b9a2e3; }
+      .n-note rect { stroke: #7d8aa3; }
+      .n-title, .note-title { fill: #e4ebe7; }
+      .n-sub { fill: #9aa8a1; }
+      .divider { stroke: #b9a2e3; }
+      .e-label { fill: #e4ebe7; stroke: #1a211e; }
+      .legend-text { fill: #9aa8a1; }
+    }
+  </style>
+  <rect class="bg" x="0" y="0" width="1000" height="910" rx="10"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <!-- ingress lane -->
+  <line class="edge" x1="300" y1="267" x2="370" y2="267" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="e-label" x="335" y="200" text-anchor="middle">turn ⇄ reply</text>
+  <line class="edge" x1="630" y1="267" x2="700" y2="267" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="e-label" x="665" y="257" text-anchor="middle">screened</text>
+  <line class="edge" x1="500" y1="212" x2="500" y2="150" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="e-label" x="492" y="180" text-anchor="end">screens both</text>
+
+  <!-- agent egress, back to the left -->
+  <polyline class="edge" points="830,322 830,362 170,362 170,402" marker-end="url(#arr)"/>
+  <text class="e-label" x="500" y="354" text-anchor="middle">every outbound call</text>
+
+  <!-- egress lane -->
+  <line class="edge" x1="300" y1="448" x2="370" y2="448" marker-end="url(#arr)"/>
+  <text class="e-label" x="335" y="438" text-anchor="middle">allowed</text>
+  <line class="edge" x1="630" y1="448" x2="700" y2="448" marker-end="url(#arr)"/>
+  <text class="e-label" x="665" y="438" text-anchor="middle">internal</text>
+  <line class="edge" x1="170" y1="494" x2="170" y2="560" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text class="e-label" x="178" y="532" text-anchor="start">IAP check</text>
+  <polyline class="edge ref" points="270,494 270,526 500,526 500,560" marker-end="url(#arr)"/>
+  <text class="e-label" x="390" y="518" text-anchor="middle">resolve destination</text>
+  <line class="edge ref" x1="370" y1="640" x2="300" y2="640" marker-end="url(#arr)"/>
+  <text class="e-label" x="335" y="630" text-anchor="middle">hints</text>
+  <line class="edge" x1="170" y1="748" x2="170" y2="808" marker-end="url(#arr)"/>
+  <text class="e-label" x="178" y="784" text-anchor="start">every denial</text>
+
+  <!-- receipt screening inside mcp-shop -->
+  <line class="edge" x1="830" y1="494" x2="830" y2="560" marker-end="url(#arr)"/>
+  <text class="e-label" x="838" y="532" text-anchor="start">receipt image</text>
+  <line class="edge" x1="830" y1="670" x2="830" y2="808" marker-end="url(#arr)"/>
+  <text class="e-label" x="838" y="744" text-anchor="start">clean receipt</text>
+
+  <!-- legend -->
+  <g transform="translate(40 52)">
+    <g class="n-ours"><rect x="0" y="0" width="20" height="13" rx="3"/></g>
+    <text class="legend-text" x="30" y="11">Our services</text>
+    <g class="n-managed"><rect x="0" y="26" width="20" height="13" rx="3"/></g>
+    <text class="legend-text" x="30" y="37">Managed GCP</text>
+    <g class="n-gov"><rect x="0" y="52" width="20" height="13" rx="3"/></g>
+    <text class="legend-text" x="30" y="63">Governance control</text>
+    <line class="edge ref" x1="0" y1="84" x2="20" y2="84"/>
+    <text class="legend-text" x="30" y="89">Lookup / reference</text>
+  </g>
+
+  <!-- row 0 -->
+  <g class="n-gov"><rect x="370" y="40" width="260" height="110" rx="8"/>
+    <text class="n-title" x="500" y="64" text-anchor="middle">Model Armor</text>
+    <text class="n-sub" x="500" y="84" text-anchor="middle">template shop-ingress</text>
+    <text class="n-sub" x="500" y="102" text-anchor="middle">prompt injection, jailbreak</text>
+    <text class="n-sub" x="500" y="120" text-anchor="middle">harmful content, malicious URLs</text>
+    <text class="n-sub" x="500" y="138" text-anchor="middle">blocks on a match</text></g>
+  <!-- row 1 -->
+  <g class="n-ours"><rect x="40" y="212" width="260" height="110" rx="8"/>
+    <text class="n-title" x="170" y="238" text-anchor="middle">main-worker</text>
+    <text class="n-sub" x="170" y="258" text-anchor="middle">signs the turn token</text>
+    <text class="n-sub" x="170" y="276" text-anchor="middle">(which customer)</text>
+    <text class="n-sub" x="170" y="294" text-anchor="middle">blocked turn = 403</text>
+    <text class="n-sub" x="170" y="312" text-anchor="middle">→ sends a fixed reply</text></g>
+  <g class="n-gov"><rect x="370" y="212" width="260" height="110" rx="8"/>
+    <text class="n-title" x="500" y="238" text-anchor="middle">Agent Gateway (ingress)</text>
+    <text class="n-sub" x="500" y="258" text-anchor="middle">shop-ingress</text>
+    <text class="n-sub" x="500" y="276" text-anchor="middle">Client-to-Agent</text>
+    <text class="n-sub" x="500" y="294" text-anchor="middle">fails closed</text></g>
+  <g class="n-ours"><rect x="700" y="212" width="260" height="110" rx="8"/>
+    <text class="n-title" x="830" y="238" text-anchor="middle">Shop agent (ADK)</text>
+    <text class="n-sub" x="830" y="258" text-anchor="middle">Agent Runtime</text>
+    <text class="n-sub" x="830" y="276" text-anchor="middle">runs as its Agent Identity</text>
+    <text class="n-sub" x="830" y="294" text-anchor="middle">no service account, no key</text>
+    <text class="n-sub" x="830" y="312" text-anchor="middle">forwards X-Turn-Token</text></g>
+  <!-- row 2 -->
+  <g class="n-gov"><rect x="40" y="402" width="260" height="92" rx="8"/>
+    <text class="n-title" x="170" y="428" text-anchor="middle">Agent Gateway (egress)</text>
+    <text class="n-sub" x="170" y="448" text-anchor="middle">shop-egress</text>
+    <text class="n-sub" x="170" y="466" text-anchor="middle">Agent-to-Anywhere</text>
+    <text class="n-sub" x="170" y="484" text-anchor="middle">fails closed</text></g>
+  <g class="n-managed"><rect x="370" y="402" width="260" height="92" rx="8"/>
+    <text class="n-title" x="500" y="428" text-anchor="middle">Private Service Connect</text>
+    <text class="n-sub" x="500" y="448" text-anchor="middle">network attachment</text>
+    <text class="n-sub" x="500" y="466" text-anchor="middle">VPC agent-egress</text>
+    <text class="n-sub" x="500" y="484" text-anchor="middle">private DNS · APIs endpoint</text></g>
+  <g class="n-ours"><rect x="700" y="402" width="260" height="92" rx="8"/>
+    <text class="n-title" x="830" y="428" text-anchor="middle">mcp-shop</text>
+    <text class="n-sub" x="830" y="448" text-anchor="middle">Cloud Run · internal only</text>
+    <text class="n-sub" x="830" y="466" text-anchor="middle">verifies the turn token</text>
+    <text class="n-sub" x="830" y="484" text-anchor="middle">= customer identity</text></g>
+  <!-- row 3 -->
+  <g class="n-gov"><rect x="40" y="560" width="260" height="188" rx="8"/>
+    <text class="n-title" x="170" y="586" text-anchor="middle">IAM access policy (CEL)</text>
+    <text class="n-sub" x="170" y="604" text-anchor="middle">checked by IAP · ENFORCED</text>
+    <line x1="56" y1="614" x2="284" y2="614" class="divider"/>
+    <text class="n-sub" x="56" y="634" text-anchor="start">DENY MCP prompts, resources</text>
+    <text class="n-sub" x="56" y="652" text-anchor="start">DENY destructive tools</text>
+    <text class="n-sub" x="104" y="670" text-anchor="start">except create_order</text>
+    <text class="n-sub" x="56" y="688" text-anchor="start">ALLOW mcp-shop tools</text>
+    <text class="n-sub" x="104" y="706" text-anchor="start">from the tool spec</text>
+    <text class="n-sub" x="56" y="724" text-anchor="start">ALLOW needed Google APIs</text>
+    <text class="n-sub" x="56" y="740" text-anchor="start">denied: 403 → not_allowed</text></g>
+  <g class="n-gov"><rect x="370" y="560" width="260" height="110" rx="8"/>
+    <text class="n-title" x="500" y="586" text-anchor="middle">Agent Registry</text>
+    <text class="n-sub" x="500" y="606" text-anchor="middle">mcp-shop as MCP server</text>
+    <text class="n-sub" x="500" y="624" text-anchor="middle">tool spec: toolspec.json</text>
+    <text class="n-sub" x="500" y="642" text-anchor="middle">readOnly · destructive</text>
+    <text class="n-sub" x="500" y="660" text-anchor="middle">hints per tool</text></g>
+  <g class="n-gov"><rect x="700" y="560" width="260" height="110" rx="8"/>
+    <text class="n-title" x="830" y="586" text-anchor="middle">Model Armor</text>
+    <text class="n-sub" x="830" y="606" text-anchor="middle">template shop-receipts</text>
+    <text class="n-sub" x="830" y="624" text-anchor="middle">us multi-region</text>
+    <text class="n-sub" x="830" y="642" text-anchor="middle">screens each receipt</text>
+    <text class="n-sub" x="830" y="660" text-anchor="middle">flagged → manual review</text></g>
+  <!-- row 4 -->
+  <g class="n-gov"><rect x="40" y="808" width="260" height="74" rx="8"/>
+    <text class="n-title" x="170" y="834" text-anchor="middle">Denial alert</text>
+    <text class="n-sub" x="170" y="854" text-anchor="middle">log-based metric</text>
+    <text class="n-sub" x="170" y="872" text-anchor="middle">Cloud Monitoring incident</text></g>
+  <g class="n-note"><rect x="370" y="720" width="260" height="120" rx="8"/>
+    <text class="note-title" x="386" y="744">Two identities, kept apart</text>
+    <text class="legend-text" x="386" y="766">Agent Identity: who the agent is,</text>
+    <text class="legend-text" x="386" y="784">decides what it may call.</text>
+    <text class="legend-text" x="386" y="808">Turn token: which customer,</text>
+    <text class="legend-text" x="386" y="826">checked by mcp-shop.</text></g>
+  <g class="n-managed"><rect x="700" y="808" width="260" height="64" rx="8"/>
+    <text class="n-title" x="830" y="835" text-anchor="middle">Vertex AI</text>
+    <text class="n-sub" x="830" y="854" text-anchor="middle">Gemini 3.8 Flash reads it</text></g>
+</svg>

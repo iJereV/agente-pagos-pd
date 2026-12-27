@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 790" width="1000" height="790" role="img" aria-label="Quality and delivery. CI/CD lane: a developer opens a pull request on GitHub, which runs CI (ci.yml: ruff, pytest, terraform fmt and validate); merging to main is the approval. The push to main runs the Deploy workflow (deploy.yml): CI again, then five Docker images tagged with the commit SHA pushed to Artifact Registry, then terraform apply through terraform-apply-safe.sh, which refuses any plan that deletes or replaces a resource, then agent/deploy.py, which updates the Agent Identity engine in place and attaches both Agent Gateways. The workflow authenticates with Workload Identity Federation: no keys, tokens accepted only from this repository's main branch, as sa-ci-deployer with managed roles and a custom role without data access. Rollback re-runs Deploy with an earlier image tag. Evals lane, on demand before a prompt or model change: 30 eval cases built from real conversations (orders 10, sign-in 4, receipts 5, attacks 5, scope 6) are replayed by agent/evals/run.py against the live agent on Gemini with the real mcp-shop over an in-memory backend, scored by nine deterministic metrics and two LLM-judge rubrics, and compared with the baseline; a change is re-run until it holds. Evals are not in CI; their metric and backend unit tests are.">
+  <title>agente-pagos-pd quality and delivery</title>
+  <style>
+    svg { color: #1b2420; }
+    .bg { fill: #ffffff; }
+    .n-ours rect { fill: #dcefe9; stroke: #0f6e5c; stroke-width: 2; }
+    .n-managed rect { fill: #eef1f6; stroke: #8a97ad; stroke-width: 1.5; }
+    .n-ext rect { fill: #ffffff; stroke: #b45d12; stroke-width: 2; stroke-dasharray: 6 4; }
+    .n-gov rect { fill: #f1ecf8; stroke: #6a4c9c; stroke-width: 2; }
+    .group { fill: none; stroke: #8a97ad; stroke-width: 1; stroke-dasharray: 4 4; }
+    .lane { font-family: "Space Grotesk", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; fill: #0f6e5c; }
+    .n-title { font-family: "Space Grotesk", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 600; fill: #1b2420; }
+    .n-sub { font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; font-size: 12.5px; fill: #5b6862; }
+    .edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+    .edge.ref { stroke-dasharray: 5 4; }
+    .e-label { font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; font-size: 12.5px; fill: #1b2420; paint-order: stroke; stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; }
+    .legend-text { font-family: "Inter", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; font-size: 13px; fill: #5b6862; }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #e4ebe7; }
+      .bg { fill: #1a211e; }
+      .n-ours rect { fill: #173a32; stroke: #4cc3a7; }
+      .n-managed rect { fill: #1d2330; stroke: #7d8aa3; }
+      .n-ext rect { fill: #1a211e; stroke: #f0a35e; }
+      .n-gov rect { fill: #2a2337; stroke: #b9a2e3; }
+      .group { stroke: #7d8aa3; }
+      .lane { fill: #4cc3a7; }
+      .n-title { fill: #e4ebe7; }
+      .n-sub { fill: #9aa8a1; }
+      .e-label { fill: #e4ebe7; stroke: #1a211e; }
+      .legend-text { fill: #9aa8a1; }
+    }
+  </style>
+  <rect class="bg" x="0" y="0" width="1000" height="790" rx="10"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <!-- CI/CD lane -->
+  <text class="lane" x="30" y="32">CI/CD: every change</text>
+  <line class="edge" x1="220" y1="89" x2="280" y2="89" marker-end="url(#arr)"/>
+  <text class="e-label" x="250" y="80" text-anchor="middle">open</text>
+  <line class="edge" x1="470" y1="89" x2="530" y2="89" marker-end="url(#arr)"/>
+  <text class="e-label" x="500" y="80" text-anchor="middle">runs</text>
+  <line class="edge" x1="720" y1="89" x2="780" y2="89" marker-end="url(#arr)"/>
+  <text class="e-label" x="750" y="80" text-anchor="middle">green</text>
+  <polyline class="edge" points="875,130 875,166 125,166 125,230" marker-end="url(#arr)"/>
+  <text class="e-label" x="500" y="158" text-anchor="middle">push to main runs deploy.yml</text>
+
+  <rect class="group" x="16" y="196" width="968" height="138" rx="10"/>
+  <text class="legend-text" x="968" y="218" text-anchor="end">Deploy workflow · no manual steps</text>
+  <line class="edge" x1="220" y1="275" x2="280" y2="275" marker-end="url(#arr)"/>
+  <line class="edge" x1="470" y1="275" x2="530" y2="275" marker-end="url(#arr)"/>
+  <line class="edge" x1="720" y1="275" x2="780" y2="275" marker-end="url(#arr)"/>
+
+  <!-- keyless auth -->
+  <line class="edge ref" x1="375" y1="384" x2="375" y2="320" marker-end="url(#arr)"/>
+  <line class="edge ref" x1="625" y1="384" x2="625" y2="320" marker-end="url(#arr)"/>
+  <line class="edge ref" x1="875" y1="384" x2="875" y2="320" marker-end="url(#arr)"/>
+  <text class="e-label" x="383" y="362" text-anchor="start">short-lived credentials</text>
+
+  <!-- evals lane -->
+  <text class="lane" x="30" y="500">Evals: on demand, before a prompt or model change</text>
+  <line class="edge" x1="220" y1="583" x2="280" y2="583" marker-end="url(#arr)"/>
+  <text class="e-label" x="250" y="574" text-anchor="middle">replay</text>
+  <line class="edge" x1="470" y1="583" x2="530" y2="583" marker-end="url(#arr)"/>
+  <text class="e-label" x="500" y="574" text-anchor="middle">score</text>
+  <line class="edge" x1="720" y1="583" x2="780" y2="583" marker-end="url(#arr)"/>
+  <text class="e-label" x="750" y="574" text-anchor="middle">compare</text>
+  <polyline class="edge" points="875,636 875,676 375,676 375,636" marker-end="url(#arr)"/>
+  <text class="e-label" x="625" y="668" text-anchor="middle">change prompt or model, re-run</text>
+
+  <!-- row 1 -->
+  <g class="n-ext"><rect x="30" y="48" width="190" height="82" rx="8"/>
+    <text class="n-title" x="125" y="78" text-anchor="middle">Developer</text>
+    <text class="n-sub" x="125" y="98" text-anchor="middle">branch + commit</text></g>
+  <g class="n-ext"><rect x="280" y="48" width="190" height="82" rx="8"/>
+    <text class="n-title" x="375" y="78" text-anchor="middle">Pull request</text>
+    <text class="n-sub" x="375" y="98" text-anchor="middle">GitHub</text></g>
+  <g class="n-ours"><rect x="530" y="48" width="190" height="82" rx="8"/>
+    <text class="n-title" x="625" y="74" text-anchor="middle">CI · ci.yml</text>
+    <text class="n-sub" x="625" y="94" text-anchor="middle">ruff · pytest</text>
+    <text class="n-sub" x="625" y="112" text-anchor="middle">terraform fmt + validate</text></g>
+  <g class="n-ext"><rect x="780" y="48" width="190" height="82" rx="8"/>
+    <text class="n-title" x="875" y="78" text-anchor="middle">Merge to main</text>
+    <text class="n-sub" x="875" y="98" text-anchor="middle">merging = approval</text></g>
+  <!-- row 2: deploy.yml -->
+  <g class="n-ours"><rect x="30" y="230" width="190" height="90" rx="8"/>
+    <text class="n-title" x="125" y="258" text-anchor="middle">CI again</text>
+    <text class="n-sub" x="125" y="278" text-anchor="middle">same checks</text>
+    <text class="n-sub" x="125" y="296" text-anchor="middle">stops on failure</text></g>
+  <g class="n-ours"><rect x="280" y="230" width="190" height="90" rx="8"/>
+    <text class="n-title" x="375" y="258" text-anchor="middle">Images</text>
+    <text class="n-sub" x="375" y="278" text-anchor="middle">5 images, tag = SHA</text>
+    <text class="n-sub" x="375" y="296" text-anchor="middle">→ Artifact Registry</text></g>
+  <g class="n-gov"><rect x="530" y="230" width="190" height="90" rx="8"/>
+    <text class="n-title" x="625" y="258" text-anchor="middle">Terraform apply</text>
+    <text class="n-sub" x="625" y="278" text-anchor="middle">apply-safe guard:</text>
+    <text class="n-sub" x="625" y="296" text-anchor="middle">refuses delete or</text>
+    <text class="n-sub" x="625" y="312" text-anchor="middle">replace plans</text></g>
+  <g class="n-ours"><rect x="780" y="230" width="190" height="90" rx="8"/>
+    <text class="n-title" x="875" y="258" text-anchor="middle">Agent deploy</text>
+    <text class="n-sub" x="875" y="278" text-anchor="middle">agent/deploy.py</text>
+    <text class="n-sub" x="875" y="296" text-anchor="middle">engine updated in place</text>
+    <text class="n-sub" x="875" y="312" text-anchor="middle">+ both gateways</text></g>
+  <!-- row 3 -->
+  <g class="n-gov"><rect x="280" y="384" width="690" height="74" rx="8"/>
+    <text class="n-title" x="625" y="408" text-anchor="middle">Workload Identity Federation</text>
+    <text class="n-sub" x="625" y="428" text-anchor="middle">no keys: GitHub OIDC token accepted only from this repo's main branch</text>
+    <text class="n-sub" x="625" y="446" text-anchor="middle">→ sa-ci-deployer: managed roles + custom role, no data access</text></g>
+  <text class="legend-text" x="30" y="408">Rollback: re-run Deploy</text>
+  <text class="legend-text" x="30" y="426">with an earlier image_tag.</text>
+
+  <!-- row 4: evals -->
+  <g class="n-ours"><rect x="30" y="530" width="190" height="106" rx="8"/>
+    <text class="n-title" x="125" y="554" text-anchor="middle">Eval sets</text>
+    <text class="n-sub" x="125" y="574" text-anchor="middle">30 cases, real chats</text>
+    <text class="n-sub" x="125" y="592" text-anchor="middle">orders 10 · sign-in 4</text>
+    <text class="n-sub" x="125" y="610" text-anchor="middle">receipts 5 · attacks 5</text>
+    <text class="n-sub" x="125" y="628" text-anchor="middle">scope 6</text></g>
+  <g class="n-ours"><rect x="280" y="530" width="190" height="106" rx="8"/>
+    <text class="n-title" x="375" y="554" text-anchor="middle">Live run</text>
+    <text class="n-sub" x="375" y="574" text-anchor="middle">agent/evals/run.py</text>
+    <text class="n-sub" x="375" y="592" text-anchor="middle">real Gemini (Vertex)</text>
+    <text class="n-sub" x="375" y="610" text-anchor="middle">real mcp-shop, HTTP</text>
+    <text class="n-sub" x="375" y="628" text-anchor="middle">in-memory backend</text></g>
+  <g class="n-ours"><rect x="530" y="530" width="190" height="106" rx="8"/>
+    <text class="n-title" x="625" y="554" text-anchor="middle">Metrics</text>
+    <text class="n-sub" x="625" y="574" text-anchor="middle">9 deterministic</text>
+    <text class="n-sub" x="625" y="592" text-anchor="middle">2 LLM-judge rubrics</text>
+    <text class="n-sub" x="625" y="610" text-anchor="middle">1.0 money · identity</text>
+    <text class="n-sub" x="625" y="628" text-anchor="middle">0.8 judged</text></g>
+  <g class="n-ours"><rect x="780" y="530" width="190" height="106" rx="8"/>
+    <text class="n-title" x="875" y="554" text-anchor="middle">Baseline</text>
+    <text class="n-sub" x="875" y="574" text-anchor="middle">before vs after</text>
+    <text class="n-sub" x="875" y="592" text-anchor="middle">per case, per metric</text>
+    <text class="n-sub" x="875" y="610" text-anchor="middle">scope set starts</text>
+    <text class="n-sub" x="875" y="628" text-anchor="middle">red on purpose</text></g>
+  <text class="legend-text" x="30" y="712">Not in CI: evals call Gemini and cost money. Their metric and backend unit tests run in CI with pytest.</text>
+
+  <!-- legend -->
+  <g transform="translate(30 740)">
+    <g class="n-ext"><rect x="0" y="0" width="20" height="13" rx="3"/></g>
+    <text class="legend-text" x="30" y="11">GitHub</text>
+    <g class="n-ours"><rect x="120" y="0" width="20" height="13" rx="3"/></g>
+    <text class="legend-text" x="150" y="11">Our workflows and code</text>
+    <g class="n-gov"><rect x="340" y="0" width="20" height="13" rx="3"/></g>
+    <text class="legend-text" x="370" y="11">Governance control</text>
+    <line class="edge ref" x1="540" y1="7" x2="560" y2="7"/>
+    <text class="legend-text" x="570" y="11">Credentials</text>
+  </g>
+</svg>
