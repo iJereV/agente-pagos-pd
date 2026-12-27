@@ -138,12 +138,13 @@ export GOOGLE_CLOUD_PROJECT=<PROJECT_ID> GOOGLE_CLOUD_LOCATION=us-central1
 export MCP_SHOP_URL=$(terraform output -raw mcp_shop_url)
 export AGENT_STAGING_BUCKET=gs://$(terraform output -raw agent_staging_bucket)
 export AGENT_GATEWAY=$(terraform output -raw agent_gateway)
+export AGENT_INGRESS_GATEWAY=$(terraform output -raw agent_ingress_gateway)
 cd ../..
 uv sync --all-packages
 uv run python agent/deploy.py
 ```
 
-The agent runs as its Agent Identity (no service account) and is attached to the Agent Gateway, the only way to reach mcp-shop, which takes internal traffic only. The last line printed is the Agent Runtime resource name, `projects/<PROJECT_NUMBER>/locations/us-central1/reasoningEngines/<ID>`. Put it in `terraform.tfvars` as `agent_resource_name`.
+The agent runs as its Agent Identity (no service account) and is attached to two Agent Gateways: the egress one, the only way to reach mcp-shop, which takes internal traffic only, and the ingress one, which screens every query with Model Armor. Model Armor calls out as the Reasoning Engine service agent, which exists only after this first deploy: run `infra/bootstrap/bootstrap.sh <PROJECT_ID>` again now to grant it its Model Armor roles. Until then every query to the agent is rejected. The last line printed is the Agent Runtime resource name, `projects/<PROJECT_NUMBER>/locations/us-central1/reasoningEngines/<ID>`. Put it in `terraform.tfvars` as `agent_resource_name`.
 
 Google's Agents CLI (`agents-cli deploy --deployment-target agent_runtime ...`) is an alternative; it builds a container from a `Dockerfile` and creates a different kind of resource. See [agent/README.md](agent/README.md#agents-cli-interactive-alternative). CI uses `deploy.py`.
 
@@ -295,6 +296,7 @@ From [docs/contracts.md](docs/contracts.md). On Cloud Run, Terraform sets all of
 | `IDENTITY_AUTH_DOMAIN` | link-web | | link-web's own host, `link-web-<PROJECT_NUMBER>.<REGION>.run.app` |
 | `MCP_SHOP_URL` | agent | | `https://<mcp-shop>/mcp` |
 | `AGENT_GATEWAY` | `agent/deploy.py` | yes | Agent Gateway the engine is attached to (`terraform output agent_gateway`) |
+| `AGENT_INGRESS_GATEWAY` | `agent/deploy.py` | yes | Agent Gateway in front of the engine, screening with Model Armor (`terraform output agent_ingress_gateway`) |
 | `AGENT_MODEL` | agent | | `gemini-3.8-flash`; a `vertex_ai/<publisher>/<model>` id selects an open model through LiteLLM |
 | `PAYMENT_ALIAS`, `PAYMENT_CVU`, `PAYMENT_HOLDER` | agent | alias or CVU | Where customers transfer to. In CI, repository variables of the same names |
 | `AGENT_MODEL_LOCATION` | agent | | `global` (where the agent model is served; the agent itself runs in `GOOGLE_CLOUD_LOCATION`) |

@@ -98,25 +98,28 @@ def test_without_a_resource_name_a_new_agent_identity_engine_is_created(resource
 
 
 GATEWAY = "projects/p/locations/us-central1/agentGateways/shop-egress"
+INGRESS_GATEWAY = "projects/p/locations/us-central1/agentGateways/shop-ingress"
+GATEWAY_CONFIG = {
+    "agent_to_anywhere_config": {"agent_gateway": GATEWAY},
+    "client_to_agent_config": {"agent_gateway": INGRESS_GATEWAY},
+}
 
 
-def test_gateway_config_attaches_the_engine_to_the_gateway():
-    assert deploy_module.gateway_config(GATEWAY) == {
-        "agent_gateway_config": {"agent_to_anywhere_config": {"agent_gateway": GATEWAY}}
+def test_gateway_config_attaches_the_engine_to_both_gateways():
+    assert deploy_module.gateway_config(GATEWAY, INGRESS_GATEWAY) == {
+        "agent_gateway_config": GATEWAY_CONFIG
     }
 
 
 @pytest.mark.parametrize("resource_name", [CURRENT, None])
 def test_both_update_and_create_keep_the_gateway(resource_name):
-    config = {**CONFIG, **deploy_module.gateway_config(GATEWAY)}
+    config = {**CONFIG, **deploy_module.gateway_config(GATEWAY, INGRESS_GATEWAY)}
     client = _client({CURRENT: _engine(CURRENT, IdentityType.AGENT_IDENTITY)})
 
     deploy_module.deploy(client, object(), config, resource_name)
 
     [(_, call)] = client.agent_engines.calls
-    assert call["config"]["agent_gateway_config"] == {
-        "agent_to_anywhere_config": {"agent_gateway": GATEWAY}
-    }
+    assert call["config"]["agent_gateway_config"] == GATEWAY_CONFIG
 
 
 @pytest.mark.parametrize("value", [None, "", "  "])
@@ -129,6 +132,20 @@ def test_main_requires_the_agent_gateway(monkeypatch, value):
         monkeypatch.setenv("AGENT_GATEWAY", value)
 
     with pytest.raises(SystemExit, match="AGENT_GATEWAY is required"):
+        deploy_module.main()
+
+
+@pytest.mark.parametrize("value", [None, "", "  "])
+def test_main_requires_the_ingress_gateway(monkeypatch, value):
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "p")
+    monkeypatch.setenv("MCP_SHOP_URL", "https://mcp-shop-1.us-central1.run.app/mcp")
+    monkeypatch.setenv("AGENT_GATEWAY", GATEWAY)
+    if value is None:
+        monkeypatch.delenv("AGENT_INGRESS_GATEWAY", raising=False)
+    else:
+        monkeypatch.setenv("AGENT_INGRESS_GATEWAY", value)
+
+    with pytest.raises(SystemExit, match="AGENT_INGRESS_GATEWAY is required"):
         deploy_module.main()
 
 

@@ -177,14 +177,15 @@ jobs:
           export MCP_SHOP_URL="$(terraform output -raw mcp_shop_url)"
           export AGENT_STAGING_BUCKET="gs://$(terraform output -raw agent_staging_bucket)"
           export AGENT_GATEWAY="$(terraform output -raw agent_gateway)"
+          export AGENT_INGRESS_GATEWAY="$(terraform output -raw agent_ingress_gateway)"
           cd "$GITHUB_WORKSPACE"
           export GOOGLE_CLOUD_PROJECT="$PROJECT_ID"
           export GOOGLE_CLOUD_LOCATION="$REGION"
           export AGENT_RESOURCE_NAME="${TF_VAR_agent_resource_name:-}"
           uv sync --all-packages --locked
           # deploy.py updates the engine in place only if it runs as an Agent Identity;
-          # otherwise it creates a new one. Either way the engine is attached to the
-          # Agent Gateway. It prints the resource name as its last line.
+          # otherwise it creates a new one. Either way the engine is attached to both
+          # Agent Gateways (egress and ingress). It prints the resource name as its last line.
           uv run python agent/deploy.py | tee agent-deploy.log
           name="$(grep -v '^[[:space:]]*$' agent-deploy.log | tail -n 1 | tr -d '[:space:]')"
           case "$name" in

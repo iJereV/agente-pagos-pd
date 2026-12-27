@@ -12,6 +12,8 @@ dependencies = [
     "google-cloud-storage>=2.18",
     "google-cloud-aiplatform[agent_engines]>=1.112",
     "google-adk>=1.10",
+    # Error types of Agent Runtime queries (a blocked turn is a google.genai ClientError).
+    "google-genai>=1.0",
 ]
 
 [tool.uv.sources]

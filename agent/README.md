@@ -51,6 +51,7 @@ export GOOGLE_CLOUD_PROJECT=my-project GOOGLE_CLOUD_LOCATION=us-central1
 export MCP_SHOP_URL=https://mcp-shop-<PROJECT_NUMBER>.us-central1.run.app/mcp  # terraform output mcp_shop_url
 export AGENT_STAGING_BUCKET=gs://my-project-agent-staging
 export AGENT_GATEWAY=projects/my-project/locations/us-central1/agentGateways/shop-egress  # terraform output agent_gateway
+export AGENT_INGRESS_GATEWAY=projects/my-project/locations/us-central1/agentGateways/shop-ingress  # terraform output agent_ingress_gateway
 # export AGENT_RESOURCE_NAME=projects/.../locations/us-central1/reasoningEngines/...  # update in place
 uv run python agent/deploy.py
 ```
@@ -58,7 +59,9 @@ uv run python agent/deploy.py
 `deploy.py` wraps the agent in `vertexai.agent_engines.AdkApp` and passes `env_vars`,
 `requirements` and `extra_packages=["shop_agent"]`, and attaches the engine to
 `AGENT_GATEWAY` (`agent_gateway_config.agent_to_anywhere_config`; required, since mcp-shop
-is unreachable without it). Then:
+is unreachable without it) and, in front of it, to `AGENT_INGRESS_GATEWAY`
+(`agent_gateway_config.client_to_agent_config`; required, it screens every query and reply
+with Model Armor, `infra/terraform/model_armor.tf`). Then:
 
 - `AGENT_RESOURCE_NAME` names an engine whose `spec.identity_type` is `AGENT_IDENTITY`:
   `.update(name=...)` in place.

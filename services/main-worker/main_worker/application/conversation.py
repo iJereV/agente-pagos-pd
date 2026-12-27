@@ -14,7 +14,7 @@ from shared.tokens import (
 )
 
 from main_worker.application import Clock
-from main_worker.domain.errors import SessionNotFound
+from main_worker.domain.errors import SessionNotFound, TurnBlocked
 from main_worker.domain.models import Identity, SessionPointer
 from main_worker.domain.policy import Policy, window_open
 from main_worker.domain.rendering import (
@@ -34,6 +34,8 @@ class TurnResult:
     window_open: bool
     # Set when the agent asked for a sign-in; it is sent as a button, not in ``reply``.
     sign_in_url: str | None = None
+    # Model Armor rejected the turn; ``reply`` is empty and callers choose what to send.
+    blocked: bool = False
 
 
 class Conversation:
@@ -74,13 +76,22 @@ class Conversation:
         Session and state errors propagate (Pub/Sub retries them before any model
         call). A failing turn does not: it is logged and reported as an empty reply,
         so callers answer with a fixed fallback instead of paying for the model again.
+        A turn Model Armor blocked is reported the same way, with ``blocked`` set.
         """
         pointer = await self._open_session(identity, customer_inbound, new_receipt_ref)
         url = None
+        blocked = False
         try:
             raw = await self._agent.run_turn(identity.wa_id, pointer.session_id, message)
             url = await self._issue_sign_in(identity, pointer.session_id, raw)
             reply = whatsapp_markup(strip_sign_in_placeholder(raw))
+        except TurnBlocked:
+            # Never the message: Model Armor's own logs hold the screened text.
+            logger.warning(
+                "agent turn blocked by Model Armor",
+                extra={"session_id": pointer.session_id, "customer_inbound": customer_inbound},
+            )
+            reply, url, blocked = "", None, True
         except Exception as exc:  # Not BaseException: cancellation still propagates.
             logger.exception(
                 "agent turn failed",
@@ -101,6 +112,7 @@ class Conversation:
             reply=reply,
             window_open=window_open(pointer.last_inbound_at, self._clock()),
             sign_in_url=url,
+            blocked=blocked,
         )
 
     async def _open_session(

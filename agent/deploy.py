@@ -8,6 +8,10 @@ Configuration comes from the environment (the same variables CI sets):
     AGENT_GATEWAY           projects/<project>/locations/<region>/agentGateways/<name>, the
                             Agent Gateway the engine sends its egress through (terraform
                             output agent_gateway); mcp-shop is only reachable through it
+    AGENT_INGRESS_GATEWAY   projects/<project>/locations/<region>/agentGateways/<name>, the
+                            Agent Gateway in front of the engine that screens every query
+                            and reply with Model Armor (terraform output
+                            agent_ingress_gateway)
     AGENT_MODEL             optional, default gemini-3.8-flash (vertex_ai/<publisher>/<id>
                             selects a Vertex AI open model through LiteLLM)
     AGENT_MODEL_LOCATION    optional, default global (where the model is served)
@@ -23,7 +27,7 @@ The agent runs as its Agent Identity (identity_type AGENT_IDENTITY), never as a
 service account. An engine's identity cannot be changed, so when AGENT_RESOURCE_NAME
 is empty or names an engine that does not run as an Agent Identity, a new engine is
 created and the old one is left untouched. Both a created and an updated engine are
-attached to AGENT_GATEWAY.
+attached to AGENT_GATEWAY (egress) and AGENT_INGRESS_GATEWAY (ingress).
 
 The last line of stdout is the resource name `projects/.../reasoningEngines/...`.
 """
@@ -75,9 +79,18 @@ REQUIREMENTS = [
 ]
 
 
-def gateway_config(gateway: str) -> dict[str, Any]:
-    """Engine config that sends all of the agent's egress through the Agent Gateway."""
-    return {"agent_gateway_config": {"agent_to_anywhere_config": {"agent_gateway": gateway}}}
+def gateway_config(egress_gateway: str, ingress_gateway: str) -> dict[str, Any]:
+    """Engine config that puts the agent between its two Agent Gateways.
+
+    All of the agent's egress goes through ``egress_gateway``; every query to the engine
+    (and its reply) goes through ``ingress_gateway``.
+    """
+    return {
+        "agent_gateway_config": {
+            "agent_to_anywhere_config": {"agent_gateway": egress_gateway},
+            "client_to_agent_config": {"agent_gateway": ingress_gateway},
+        }
+    }
 
 
 def runs_as_agent_identity(engine: Any) -> bool:
@@ -120,6 +133,13 @@ def main() -> None:
             "AGENT_GATEWAY is required: the Agent Gateway resource name "
             "(terraform -chdir=infra/terraform output -raw agent_gateway)."
         )
+    # Model Armor screens every customer turn at the ingress gateway.
+    ingress_gateway = os.environ.get("AGENT_INGRESS_GATEWAY", "").strip()
+    if not ingress_gateway:
+        sys.exit(
+            "AGENT_INGRESS_GATEWAY is required: the ingress Agent Gateway resource name "
+            "(terraform -chdir=infra/terraform output -raw agent_ingress_gateway)."
+        )
     # The deployed agent reads these at import time; the local import below needs them too.
     for name, default in AGENT_ENV_DEFAULTS.items():
         os.environ.setdefault(name, default)
@@ -141,7 +161,7 @@ def main() -> None:
         "requirements": REQUIREMENTS,
         "extra_packages": [PACKAGE],
         "env_vars": env_vars,
-        **gateway_config(gateway),
+        **gateway_config(gateway, ingress_gateway),
     }
     client = vertexai.Client(project=project, location=location)
     remote = deploy(client, AdkApp(agent=root_agent), config, resource_name)

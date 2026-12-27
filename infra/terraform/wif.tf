@@ -201,6 +201,13 @@ resource "google_project_iam_custom_role" "ci_infra_manager" {
     "iam.accesspolicies.update",
     "iam.policybindings.get",
     "iam.policybindings.list",
+    # Model Armor template the ingress gateway screens with (model_armor.tf). The
+    # gateway, extension and policy permissions above cover its other resources.
+    "modelarmor.templates.create",
+    "modelarmor.templates.delete",
+    "modelarmor.templates.get",
+    "modelarmor.templates.list",
+    "modelarmor.templates.update",
     # Gateway denial alert (monitoring.tf): a log-based metric and an alert policy,
     # never log entries or metric data.
     "logging.logMetrics.create",

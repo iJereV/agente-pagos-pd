@@ -11,6 +11,7 @@ from main_worker.application.replies import send_reply
 from main_worker.domain.errors import PermanentError
 from main_worker.domain.models import CustomerMessage, Identity, SystemEvent
 from main_worker.domain.rendering import (
+    TURN_BLOCKED_REPLY,
     TURN_FALLBACK_REPLY,
     customer_turn_input,
     receipt_path,
@@ -73,7 +74,10 @@ class InboundHandler:
             new_receipt_ref=receipt_ref,
         )
         reply = turn.reply
-        if not reply and not turn.sign_in_url:
+        if turn.blocked:
+            logger.warning("sending the blocked-turn reply", extra={"wamid": message.wamid})
+            reply = TURN_BLOCKED_REPLY
+        elif not reply and not turn.sign_in_url:
             # Never leave the customer without an answer; the message is acknowledged
             # rather than retried so a broken turn does not run the model again.
             logger.warning("sending the fallback reply", extra={"wamid": message.wamid})

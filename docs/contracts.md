@@ -300,6 +300,7 @@ Secrets come from Secret Manager, mounted as env vars by Cloud Run.
 | `IDENTITY_AUTH_DOMAIN` | link-web | | link-web's own host (`link-web-<project_number>.<region>.run.app`); it proxies `/__/auth/` |
 | `MCP_SHOP_URL` | agent | | `https://<mcp-shop>/mcp` |
 | `AGENT_GATEWAY` | `agent/deploy.py` | yes | Agent Gateway the engine is attached to (`terraform output agent_gateway`) |
+| `AGENT_INGRESS_GATEWAY` | `agent/deploy.py` | yes | Agent Gateway in front of the engine, screening with Model Armor (`terraform output agent_ingress_gateway`) |
 | `AGENT_MODEL` | agent | | default `gemini-3.8-flash` (Gemini on Vertex AI); a `vertex_ai/<publisher>/<model>` id selects an open model through LiteLLM |
 | `PAYMENT_ALIAS`, `PAYMENT_CVU`, `PAYMENT_HOLDER` | agent | yes (alias or CVU) | where customers transfer to; returned by `get_payment_details` |
 | `AGENT_MODEL_LOCATION` | agent | | default `global` (where the agent model is served; the agent runs in `GOOGLE_CLOUD_LOCATION`) |
